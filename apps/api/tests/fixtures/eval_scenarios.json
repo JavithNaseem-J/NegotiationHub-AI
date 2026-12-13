@@ -1,0 +1,184 @@
+{
+  "scenarios": [
+    {
+      "key": "chairs_balanced",
+      "item_name": "Ergonomic Office Chairs",
+      "quantity": 200,
+      "target_unit_price": 160.0,
+      "max_unit_price": 180.0,
+      "max_delivery_days": 14,
+      "preferred_payment_term": "NET_30",
+      "allowed_payment_terms": ["NET_30", "NET_15"],
+      "scoring_preset": "balanced",
+      "expect_improvement": true,
+      "vendors": [
+        {
+          "vendor_key": "apex",
+          "vendor_name": "Apex Seating",
+          "mode": "AI",
+          "style": "cooperative",
+          "opening_unit_price": 190.0,
+          "floor_unit_price": 162.0,
+          "typical_delivery_days": 12,
+          "preferred_payment_terms": "NET_30"
+        },
+        {
+          "vendor_key": "swift",
+          "vendor_name": "Swift Supply",
+          "mode": "AI",
+          "style": "fast_premium",
+          "opening_unit_price": 186.0,
+          "floor_unit_price": 168.0,
+          "typical_delivery_days": 7,
+          "preferred_payment_terms": "NET_30"
+        },
+        {
+          "vendor_key": "value",
+          "vendor_name": "ValueWorks",
+          "mode": "AI",
+          "style": "budget_slow",
+          "opening_unit_price": 182.0,
+          "floor_unit_price": 158.0,
+          "typical_delivery_days": 15,
+          "preferred_payment_terms": "NET_15"
+        }
+      ]
+    },
+    {
+      "key": "laptops_cost",
+      "item_name": "Developer Laptops 32GB",
+      "quantity": 35,
+      "target_unit_price": 1150.0,
+      "max_unit_price": 1300.0,
+      "max_delivery_days": 10,
+      "preferred_payment_term": "NET_45",
+      "allowed_payment_terms": ["NET_45", "NET_30"],
+      "scoring_preset": "lowest_cost",
+      "expect_improvement": true,
+      "vendors": [
+        {
+          "vendor_key": "nordic",
+          "vendor_name": "Nordic Hardware",
+          "mode": "AI",
+          "style": "cooperative",
+          "opening_unit_price": 1340.0,
+          "floor_unit_price": 1170.0,
+          "typical_delivery_days": 9,
+          "preferred_payment_terms": "NET_30"
+        },
+        {
+          "vendor_key": "orbit",
+          "vendor_name": "Orbit Direct",
+          "mode": "AI",
+          "style": "firm_discount",
+          "opening_unit_price": 1310.0,
+          "floor_unit_price": 1190.0,
+          "typical_delivery_days": 8,
+          "preferred_payment_terms": "NET_45"
+        }
+      ]
+    },
+    {
+      "key": "packaging_fast",
+      "item_name": "Custom Corrugated Cartons",
+      "quantity": 5000,
+      "target_unit_price": 1.85,
+      "max_unit_price": 2.25,
+      "max_delivery_days": 7,
+      "preferred_payment_term": "NET_30",
+      "allowed_payment_terms": ["NET_30", "NET_15"],
+      "scoring_preset": "fastest_delivery",
+      "expect_improvement": true,
+      "vendors": [
+        {
+          "vendor_key": "rushbox",
+          "vendor_name": "RushBox Packaging",
+          "mode": "AI",
+          "style": "fast_premium",
+          "opening_unit_price": 2.35,
+          "floor_unit_price": 1.92,
+          "typical_delivery_days": 4,
+          "preferred_payment_terms": "NET_30"
+        },
+        {
+          "vendor_key": "metro",
+          "vendor_name": "Metro Paper",
+          "mode": "AI",
+          "style": "cooperative",
+          "opening_unit_price": 2.28,
+          "floor_unit_price": 1.88,
+          "typical_delivery_days": 6,
+          "preferred_payment_terms": "NET_30"
+        }
+      ]
+    },
+    {
+      "key": "sensors_mixed",
+      "item_name": "Industrial Barcode Scanners",
+      "quantity": 80,
+      "target_unit_price": 210.0,
+      "max_unit_price": 240.0,
+      "max_delivery_days": 12,
+      "preferred_payment_term": "NET_30",
+      "allowed_payment_terms": ["NET_60", "NET_30"],
+      "scoring_preset": "balanced",
+      "expect_improvement": true,
+      "vendors": [
+        {
+          "vendor_key": "scanpro",
+          "vendor_name": "ScanPro Systems",
+          "mode": "AI",
+          "style": "cooperative",
+          "opening_unit_price": 252.0,
+          "floor_unit_price": 212.0,
+          "typical_delivery_days": 10,
+          "preferred_payment_terms": "NET_60"
+        },
+        {
+          "vendor_key": "highmargin",
+          "vendor_name": "HighMargin Resellers",
+          "mode": "AI",
+          "style": "firm_discount",
+          "opening_unit_price": 280.0,
+          "floor_unit_price": 255.0,
+          "typical_delivery_days": 9,
+          "preferred_payment_terms": "NET_30"
+        }
+      ]
+    },
+    {
+      "key": "cables_high_volume",
+      "item_name": "USB-C Docking Cables",
+      "quantity": 1000,
+      "target_unit_price": 14.0,
+      "max_unit_price": 18.0,
+      "max_delivery_days": 14,
+      "preferred_payment_term": "NET_30",
+      "allowed_payment_terms": ["NET_30", "NET_15"],
+      "scoring_preset": "balanced",
+      "expect_improvement": true,
+      "vendors": [
+        {
+          "vendor_key": "linkhub",
+          "vendor_name": "LinkHub Components",
+          "mode": "AI",
+          "style": "cooperative",
+          "opening_unit_price": 19.0,
+          "floor_unit_price": 14.4,
+          "typical_delivery_days": 11,
+          "preferred_payment_terms": "NET_30"
+        },
+        {
+          "vendor_key": "wirefast",
+          "vendor_name": "WireFast Logistics",
+          "mode": "AI",
+          "style": "fast_premium",
+          "opening_unit_price": 18.5,
+          "floor_unit_price": 15.0,
+          "typical_delivery_days": 5,
+          "preferred_payment_terms": "NET_15"
+        }
+      ]
+    }
+  ]
+}
