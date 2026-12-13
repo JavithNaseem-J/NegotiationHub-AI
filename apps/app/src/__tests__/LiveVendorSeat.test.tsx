@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { App } from '../App';
 import { newCapability } from '../api/client';
-import fixtures from '../../../../docs/design/fixtures/core-api-v1.json';
+import fixtures from '../../../../test-fixtures/core-api-v1.json';
 
 afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); window.history.replaceState(null, '', '/'); });
 

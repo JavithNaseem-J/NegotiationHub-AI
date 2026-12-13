@@ -2,3 +2,7 @@
 .env.*
 coverage/
 src/__tests__/
+src/testSetup.ts
+scripts/
+eslint.config.js
+vitest.config.ts

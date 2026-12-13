@@ -45,3 +45,11 @@ Thumbs.db
 # Local review and recovery output
 .playwright-mcp/
 .local-checkpoints/
+
+# Local project instructions and planning material
+/AGENTS.md
+/SPEC.md
+/THIRD_PARTY_NOTICES.md
+/docs/
+/tasks/
+/review/

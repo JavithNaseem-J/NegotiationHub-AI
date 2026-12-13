@@ -1,8 +1,8 @@
-# NegotiationHub AI: Core App and API release candidate
+# NegotiationHub AI: Core App and API
 
-This checkout contains the buyer Core App (`apps/app`), the FastAPI negotiation service (`apps/api`), and their shared contract. Buyers can create a demo or custom RFQ, observe bounded supplier negotiations, compare eligible offers, and make the final decision. Mock inference uses synthetic suppliers; live Cerebras inference is an explicit API setting. The Landing Showcase is a separate deployment unit and is outside this candidate.
+This repository contains the buyer Core App (`apps/app`) and FastAPI negotiation service (`apps/api`). Buyers can create a demo or custom RFQ, observe bounded supplier negotiations, compare eligible offers, and make the final decision. Mock inference uses synthetic suppliers; live Cerebras inference is an explicit API setting. The Landing Showcase is not in this repository revision.
 
-The candidate has passed local App and API tests. [Deployment and preview verification](docs/deployment-and-operations.md) remain required before release. `npm run check:floor` checks local edits against `HEAD`; compare the release branch with `main` before merging.
+For Vercel, connect the same Git repository to two projects with Root Directory set to `apps/api` and `apps/app` respectively. Keep server secrets in the API project's environment settings; set `VITE_API_BASE_URL` to the API origin in the App project. Before serving a PostgreSQL branch, run the Alembic migrations against that branch and verify the API health endpoint. Test the App-to-API browser flow on Preview before promoting it.
 
 ## Local run
 
@@ -39,10 +39,4 @@ Pop-Location
 npm run check:floor
 ```
 
-The API's PostgreSQL integration suite requires an authorized disposable database. Its fixture clears tables; see the [runbook](docs/deployment-and-operations.md). The [enterprise evaluation](docs/enterprise-evaluation.md) runs offline by default against a disposable SQLite database.
-
-## Project references
-
-- [Requirements](docs/SRS.md), [API contract](docs/design/API-contract.md), and [security design](docs/security-design.md)
-- [Architecture](docs/design/HLD.md) and [accepted decisions](docs/decisions/README.md)
-- [Deployment, migrations, rollback, and preview checklist](docs/deployment-and-operations.md)
+The API's PostgreSQL integration suite requires an authorized disposable database. Its fixture clears tables. Do not run it against production data. `npm run check:floor` checks local edits against `HEAD`; compare a release branch with `main` before merging.

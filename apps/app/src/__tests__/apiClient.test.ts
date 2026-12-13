@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { api, createAttempt, newBuyerToken } from '../api/client';
 import { readAuditStream } from '../api/auditStream';
-import fixtures from '../../../../docs/design/fixtures/core-api-v1.json';
+import fixtures from '../../../../test-fixtures/core-api-v1.json';
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); vi.resetModules(); });
 

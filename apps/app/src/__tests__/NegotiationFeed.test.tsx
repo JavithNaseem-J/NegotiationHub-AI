@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { App } from '../App';
 import { WorkspacePage } from '../pages/WorkspacePage';
 import { newBuyerToken } from '../api/client';
-import fixtures from '../../../../docs/design/fixtures/core-api-v1.json';
+import fixtures from '../../../../test-fixtures/core-api-v1.json';
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); window.history.replaceState(null, '', '/'); });
 

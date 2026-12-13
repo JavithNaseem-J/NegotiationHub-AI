@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { App } from '../App';
 import { newBuyerToken } from '../api/client';
-import fixtures from '../../../../docs/design/fixtures/core-api-v1.json';
+import fixtures from '../../../../test-fixtures/core-api-v1.json';
 
 const base = fixtures.buyerSnapshot;
 const ranked = fixtures.comparisonExamples.rankedOffer;

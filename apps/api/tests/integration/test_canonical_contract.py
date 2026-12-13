@@ -100,7 +100,7 @@ def test_replay_validates_cursor_scope_and_rejects_legacy_cursor(tmp_path: Path)
 
 
 def test_wire_fixtures_and_openapi_match_the_contract(tmp_path: Path) -> None:
-    fixture_path = Path(__file__).resolve().parents[4] / "docs/design/fixtures/core-api-v1.json"
+    fixture_path = Path(__file__).resolve().parents[4] / "test-fixtures/core-api-v1.json"
     examples = json.loads(fixture_path.read_text(encoding="utf-8"))
     models: dict[str, type[BaseModel]] = {
         "launchReceipt": LaunchReceipt,

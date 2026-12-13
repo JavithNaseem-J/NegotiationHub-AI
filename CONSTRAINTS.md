@@ -2,7 +2,7 @@
 
 > Status: Approved for Engineering Setup
 > Last reviewed: 2026-11-28
-> Upstream baseline: [SPEC.md](./SPEC.md) (`Requirements rev 1.1`), [HLD.md](./docs/design/HLD.md) (`Design rev D1`)
+> Upstream baseline: Requirements rev 1.1 and Design rev D1 are retained in Git commit `42da7e5`.
 
 ## Floor (always enforced, no setup required)
 
