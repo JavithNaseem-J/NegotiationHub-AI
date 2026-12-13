@@ -1,0 +1,11 @@
+{
+  "name": "procurement-negotiation-monorepo",
+  "private": true,
+  "scripts": {
+    "dev:api": "uv run --project apps/api uvicorn app.main:app --app-dir apps/api --host 127.0.0.1 --port 8000 --loop app.main:selector_loop_factory",
+    "dev:app": "npm --prefix apps/app run dev",
+    "check:floor": "node scripts/floor-guard.mjs --base HEAD",
+    "check:api-fast": "uv run --project apps/api ruff check apps/api && uv run --project apps/api ruff format --check apps/api && uv run --project apps/api mypy apps/api",
+    "check:api-audit": "uv run --project apps/api pip-audit"
+  }
+}
