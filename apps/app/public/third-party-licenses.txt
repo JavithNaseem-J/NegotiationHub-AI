@@ -7,7 +7,7 @@ cssbuttons-io button: https://uiverse.io/cssbuttons-io/stupid-impala-51
 Copyright (c) 2026 cssbuttons-io (cssbuttons.io)
 
 d3uceY button: https://uiverse.io/d3uceY/shy-jellyfish-50
-Copyright (c) d3uceY (Onyekwelu "Deuce" Jesse)
+Copyright (c) 2025 d3uceY (Onyekwelu "Deuce" Jesse)
 
 MIT License
 
