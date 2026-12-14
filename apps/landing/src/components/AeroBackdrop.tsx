@@ -1,19 +1,6 @@
-import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 
 const AeroShards = lazy(() => import('./AeroShards'));
-
-class BackdropErrorBoundary extends Component<
-  { children: ReactNode; onError: () => void },
-  { failed: boolean }
-> {
-  state = { failed: false };
-
-  static getDerivedStateFromError() { return { failed: true }; }
-
-  componentDidCatch() { this.props.onError(); }
-
-  render() { return this.state.failed ? null : this.props.children; }
-}
 
 export interface AeroBackdropProps {
   className: string;
@@ -44,7 +31,7 @@ export function AeroBackdrop({
   onReady,
 }: AeroBackdropProps) {
   const [failed, setFailed] = useState(
-    () => count === 0 || typeof navigator === 'undefined' || !('gpu' in navigator),
+    () => typeof navigator === 'undefined' || !('gpu' in navigator),
   );
 
   useEffect(() => {
@@ -56,7 +43,6 @@ export function AeroBackdrop({
   return (
     <div className={className} data-fallback={failed ? 'true' : undefined} aria-hidden="true">
       {!failed && (
-        <BackdropErrorBoundary onError={() => setFailed(true)}>
         <Suspense fallback={null}>
           <AeroShards
             shardColor="#9cc9ff"
@@ -88,7 +74,6 @@ export function AeroBackdrop({
             onError={() => setFailed(true)}
           />
         </Suspense>
-        </BackdropErrorBoundary>
       )}
     </div>
   );

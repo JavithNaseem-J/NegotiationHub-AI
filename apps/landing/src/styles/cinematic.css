@@ -12,6 +12,13 @@
   transition: opacity 0.28s ease, transform 0.28s ease, visibility 0.28s ease;
 }
 
+.topbar-band[data-scrolled-hidden="true"] {
+  opacity: 0;
+  transform: translateY(-100%);
+  pointer-events: none;
+  visibility: hidden;
+}
+
 .showcase-root:has(.hero[data-reveal="waiting"]) .topbar-band {
   background: transparent;
   backdrop-filter: none;

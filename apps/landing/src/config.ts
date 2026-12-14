@@ -1,4 +1,4 @@
-export const DEFAULT_DEMO_APP_URL = 'https://negotiationhub-ai.vercel.app';
+export const DEFAULT_DEMO_APP_URL = 'https://negotiationhub-ai-core.vercel.app';
 
 export interface LandingConfig {
   demoAppUrl: string;

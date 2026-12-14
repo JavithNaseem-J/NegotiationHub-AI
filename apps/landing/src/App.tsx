@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { pingApiHealth, resolveLandingConfig, type LandingConfig } from './config';
 import { useMotionController } from './hooks/useMotionController';
 import { useScrollSpy, type NavSectionId } from './hooks/useScrollSpy';
-import { useGsapScrollEffects } from './hooks/useGsapScrollEffects';
+import { scrollToTargetSmooth, useGsapScrollEffects } from './hooks/useGsapScrollEffects';
 import { HeaderNav } from './components/HeaderNav';
 import { HeroSection } from './components/HeroSection';
 import { AeroBackdrop } from './components/AeroBackdrop';
@@ -23,6 +23,16 @@ export function App({ configOverride }: AppProps = {}) {
   useGsapScrollEffects(rootRef, sectionMotion);
   const [activeSection, setActiveSection] = useScrollSpy('hero');
   const [demoHighlighted, setDemoHighlighted] = useState(false);
+  const [headerHidden, setHeaderHidden] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setHeaderHidden(window.scrollY > 40);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -32,6 +42,10 @@ export function App({ configOverride }: AppProps = {}) {
 
   const handleSectionNavigate = (id: NavSectionId) => {
     setActiveSection(id);
+    const target = document.getElementById(id);
+    if (target) {
+      void scrollToTargetSmooth(target, sectionMotion === 'paused');
+    }
   };
 
   return (
@@ -41,7 +55,7 @@ export function App({ configOverride }: AppProps = {}) {
         Skip to content
       </a>
 
-      <div className="topbar-band">
+      <div className="topbar-band" data-scrolled-hidden={headerHidden ? 'true' : 'false'}>
         <HeaderNav
           activeSection={activeSection}
           demoAppUrl={config.demoAppUrl}
@@ -78,7 +92,7 @@ export function App({ configOverride }: AppProps = {}) {
 
               <AboutSection motionState={sectionMotion} />
 
-              <ProductShowcase />
+              <ProductShowcase motionState={sectionMotion} />
 
               <DemoTransitionSection
                 demoAppUrl={config.demoAppUrl}
