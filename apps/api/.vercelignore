@@ -1,6 +1,17 @@
-# Upload only the API runtime and dependency manifests.
-/*
-!app
-!pyproject.toml
-!uv.lock
-!vercel.json
+.env
+.env.*
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+alembic/
+alembic.ini
+tests/
+tests_postgres/
+evaluation/

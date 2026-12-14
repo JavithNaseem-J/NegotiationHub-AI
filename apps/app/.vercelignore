@@ -1,11 +1,11 @@
-# Upload only the Core App build inputs.
-/*
-!src
-!public
-!index.html
-!package.json
-!package-lock.json
-!tsconfig.json
-!vite.config.ts
-!vercel.json
-src/__tests__
+.env
+.env.*
+node_modules/
+dist/
+coverage/
+.vite/
+src/__tests__/
+src/testSetup.ts
+scripts/
+eslint.config.js
+vitest.config.ts

@@ -1,11 +1,9 @@
-# Upload only the landing build inputs and public assets.
-/*
-!src
-!public
-!index.html
-!package.json
-!package-lock.json
-!tsconfig.json
-!vite.config.ts
-!vercel.json
-src/__tests__
+.env
+.env.*
+node_modules/
+dist/
+coverage/
+.vite/
+src/__tests__/
+src/testSetup.ts
+eslint.config.js
