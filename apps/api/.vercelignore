@@ -1,12 +1,6 @@
-.env
-.env.*
-.pytest_cache/
-.mypy_cache/
-.ruff_cache/
-.coverage
-.coverage.*
-coverage.xml
-htmlcov/
-tests/
-tests_postgres/
-evaluation/
+# Upload only the API runtime and dependency manifests.
+/*
+!app
+!pyproject.toml
+!uv.lock
+!vercel.json

@@ -1,8 +1,11 @@
-.env
-.env.*
-coverage/
-src/__tests__/
-src/testSetup.ts
-scripts/
-eslint.config.js
-vitest.config.ts
+# Upload only the Core App build inputs.
+/*
+!src
+!public
+!index.html
+!package.json
+!package-lock.json
+!tsconfig.json
+!vite.config.ts
+!vercel.json
+src/__tests__

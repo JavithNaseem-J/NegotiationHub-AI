@@ -1,8 +1,8 @@
-# NegotiationHub AI: Core App and API
+# NegotiationHub AI
 
-This repository contains the buyer Core App (`apps/app`) and FastAPI negotiation service (`apps/api`). Buyers can create a demo or custom RFQ, observe bounded supplier negotiations, compare eligible offers, and make the final decision. Mock inference uses synthetic suppliers; live Cerebras inference is an explicit API setting. The Landing Showcase is not in this repository revision.
+This repository contains the production source for the FastAPI negotiation service (`apps/api`), buyer Core App (`apps/app`), and Landing Showcase (`apps/landing`). Buyers can create a demo or custom RFQ, observe bounded supplier negotiations, compare eligible offers, and make the final decision. Mock inference uses synthetic suppliers; live Cerebras inference is an explicit API setting.
 
-For Vercel, connect the same Git repository to two projects with Root Directory set to `apps/api` and `apps/app` respectively. Keep server secrets in the API project's environment settings; set `VITE_API_BASE_URL` to the API origin in the App project. Before serving a PostgreSQL branch, run the Alembic migrations against that branch and verify the API health endpoint. Test the App-to-API browser flow on Preview before promoting it.
+For Vercel, deploy the repository as three separate projects with Root Directory set to `apps/api`, `apps/app`, and `apps/landing` respectively. Keep server secrets in the API project's environment settings; set `VITE_API_BASE_URL` in `apps/app` and `VITE_DEMO_APP_URL` in `apps/landing`. Before serving a PostgreSQL branch, run the Alembic migrations against that branch and verify `/api/v1/health`.
 
 ## Local run
 
@@ -12,31 +12,25 @@ Use Python 3.12 with `uv`, and Node.js with `npm`. From the repository root:
 if (-not (Test-Path -LiteralPath apps/api/.env)) { Copy-Item .env.example apps/api/.env }
 uv sync --project apps/api --locked
 npm --prefix apps/app ci
+npm --prefix apps/landing ci
 Push-Location apps/api
 uv run --no-sync alembic upgrade head
 uv run --no-sync uvicorn app.main:app --host 127.0.0.1 --port 8000 --loop app.main:selector_loop_factory
 ```
 
-In a second terminal from the repository root:
+In separate terminals from the repository root:
 
 ```powershell
 npm --prefix apps/app run dev
+npm --prefix apps/landing run dev -- --port 5174
 ```
 
-The example API settings use SQLite and `MODEL_MODE=mock`. The App opens at `http://localhost:5173`; its Vite development proxy sends `/api` to `http://localhost:8000`. The API health endpoint is `http://localhost:8000/api/v1/health`. Keep real credentials only in ignored local environment files or the hosting provider's server-side settings.
+The example API settings use SQLite and `MODEL_MODE=mock`. The App opens at `http://localhost:5173` (proxying `/api` to `http://localhost:8000`), and the Landing Showcase opens at `http://localhost:5174`. The API health endpoint is `http://localhost:8000/api/v1/health`. Keep real credentials only in ignored local environment files or the hosting provider's server-side settings.
 
-## Checks
+## Production build checks
 
 ```powershell
-npm run check:api-fast
-npm --prefix apps/app run test:cov
 npm --prefix apps/app run typecheck
-npm --prefix apps/app run lint
 npm --prefix apps/app run build
-Push-Location apps/api
-uv run --no-sync pytest tests
-Pop-Location
-npm run check:floor
+npm --prefix apps/landing run build
 ```
-
-The API's PostgreSQL integration suite requires an authorized disposable database. Its fixture clears tables. Do not run it against production data. `npm run check:floor` checks local edits against `HEAD`; compare a release branch with `main` before merging.

@@ -53,3 +53,20 @@ Thumbs.db
 /docs/
 /tasks/
 /review/
+
+# Local dev checks, tests, and fixtures (kept locally, not published)
+/CONSTRAINTS.md
+/package.json
+/scripts/
+/test-fixtures/
+/apps/api/evaluation/
+/apps/api/tests/
+/apps/api/tests_postgres/
+/apps/app/scripts/
+/apps/app/src/__tests__/
+/apps/app/src/testSetup.ts
+/apps/app/vitest.config.ts
+/apps/app/eslint.config.js
+/apps/landing/src/__tests__/
+/apps/landing/src/testSetup.ts
+/apps/landing/eslint.config.js

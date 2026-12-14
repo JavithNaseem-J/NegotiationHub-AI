@@ -1,0 +1,30 @@
+/* From Uiverse.io by JulanDeAlb - https://uiverse.io/JulanDeAlb/tall-swan-6
+   MIT License, Copyright (c) JulanDeAlb (JulanDeAlb) */
+.nav-menu-btn svg {
+  width: 44px;
+  height: 44px;
+  transition: transform 600ms cubic-bezier(.4, 0, .2, 1);
+}
+
+.nav-menu-btn path {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3;
+  transition: stroke-dasharray 600ms cubic-bezier(.4, 0, .2, 1),
+              stroke-dashoffset 600ms cubic-bezier(.4, 0, .2, 1);
+}
+
+.nav-menu-btn__rim {
+  stroke-dasharray: 12 63;
+}
+
+.nav-menu-btn[aria-expanded="true"] svg {
+  transform: rotate(-45deg);
+}
+
+.nav-menu-btn[aria-expanded="true"] .nav-menu-btn__rim {
+  stroke-dasharray: 20 300;
+  stroke-dashoffset: -32.42;
+}

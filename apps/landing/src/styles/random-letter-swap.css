@@ -1,0 +1,37 @@
+.letter-swap {
+  display: inline-grid;
+  align-items: center;
+}
+
+.nav-list a > .letter-swap {
+  align-self: stretch;
+}
+
+.letter-swap-glyphs {
+  display: inline-flex;
+}
+
+.letter-swap-glyph {
+  overflow: hidden;
+}
+
+.letter-swap-track {
+  display: block;
+  position: relative;
+  white-space: pre;
+}
+
+.letter-swap-copy {
+  position: absolute;
+  inset: auto 0 100%;
+}
+
+.letter-swap[data-direction="up"] .letter-swap-copy {
+  inset: 100% 0 auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .letter-swap-track {
+    transform: none !important;
+  }
+}

@@ -1,0 +1,30 @@
+@layer theme, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@source '../components/ui/SpecularButton';
+@source '../components/ui/container-scroll-animation.tsx';
+@source '../components/ProductShowcase.tsx';
+
+.specular-button {
+  color: var(--sb-text-color);
+}
+
+.specular-button:not([data-specular-ready]) {
+  box-shadow: inset 0 0 0 1px var(--sb-base-color);
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .specular-button canvas {
+    display: none;
+  }
+  .specular-button {
+    box-shadow: inset 0 0 0 1px var(--sb-base-color);
+    scale: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .specular-button {
+    border: 1px solid LinkText;
+  }
+}
