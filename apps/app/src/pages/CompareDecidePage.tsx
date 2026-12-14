@@ -5,7 +5,7 @@ import { ComparisonEvidence, EligibleOffers, OfferTerms, Recommendation } from '
 import { AuditHistory } from '../components/MissionControl';
 import { Button, Card, InferenceNotice, RfqIdentifier, SelectControl, StatusPill } from '../components/Primitives';
 import { RecoveryOptions } from '../components/RecoveryOptions';
-import { label, money } from './missionFormat';
+import { label, money, presetName } from './missionFormat';
 import './compare.css';
 
 type Confirmation =
@@ -193,8 +193,8 @@ export function CompareDecidePage({ snapshot, token, attempts, refresh, onDecisi
           title="Open the print dialog to save as PDF" onClick={() => window.print()}>
           <span className="compare-export-content">
             <span className="compare-export-face" aria-hidden="true">
-              <svg className="compare-export-icon" width="25" height="25" viewBox="0 0 24 24">
-                <path d="M19.479 10.092c-.212-3.951-3.473-7.092-7.479-7.092-4.005 0-7.267 3.141-7.479 7.092-2.57.463-4.521 2.706-4.521 5.408 0 3.037 2.463 5.5 5.5 5.5h13c3.037 0 5.5-2.463 5.5-5.5 0-2.702-1.951-4.945-4.521-5.408zm-7.479 6.908l-4-4h3v-4h2v4h3l-4 4z" />
+              <svg className="compare-export-icon" viewBox="0 0 24 24" fill="none">
+                <path d="M12 4v11m0 0-4-4m4 4 4-4M5 17.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-1.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
             </span>
             <span className="compare-export-face compare-export-label">Export PDF</span>
@@ -240,22 +240,8 @@ export function CompareDecidePage({ snapshot, token, attempts, refresh, onDecisi
             </SelectControl>
           </div>}
           <div className="decision-buttons">
-            <Button variant="secondary" className="uiverse-reject-btn" disabled={locked} onClick={() => choose('REJECT_ALL')}>
-              <span className="uiverse-reject-text">Reject</span>
-              <span className="uiverse-reject-icon" aria-hidden="true">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-                  <path d="M24 20.188l-8.315-8.209 8.2-8.282-3.697-3.697-8.212 8.318-8.31-8.203-3.666 3.666 8.321 8.24-8.206 8.313 3.666 3.666 8.237-8.318 8.285 8.203z" />
-                </svg>
-              </span>
-            </Button>
-            <Button className="uiverse-approve-btn" disabled={locked} onClick={() => choose(selected ? 'SWITCH_AND_APPROVE' : 'APPROVE_RECOMMENDED', selected ?? recommended)}>
-              <span className="uiverse-slide-text">Approve</span>
-              <span className="uiverse-slide-icon" aria-hidden="true">
-                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">
-                  <path d="M9.2 19.6 2.8 13.2l2.6-2.6 3.8 3.8L18.6 5l2.6 2.6z" />
-                </svg>
-              </span>
-            </Button>
+            <Button variant="danger" disabled={locked} onClick={() => choose('REJECT_ALL')}>Reject</Button>
+            <Button variant="primary" disabled={locked} onClick={() => choose(selected ? 'SWITCH_AND_APPROVE' : 'APPROVE_RECOMMENDED', selected ?? recommended)}>Approve</Button>
           </div>
         </div>
       </section>}
@@ -282,7 +268,7 @@ export function CompareDecidePage({ snapshot, token, attempts, refresh, onDecisi
             <div><dt>Target / unit</dt><dd>{money(confirmation.changes.targetUnitPrice ?? snapshot.targetUnitPrice)}</dd></div>
             <div><dt>Maximum / unit</dt><dd>{money(confirmation.changes.maxUnitPrice ?? snapshot.maxUnitPrice)}</dd></div>
             <div><dt>Delivery limit</dt><dd>{confirmation.changes.maxDeliveryDays ?? snapshot.maxDeliveryDays} days</dd></div>
-            <div><dt>Scoring</dt><dd>{label(confirmation.changes.scoringPreset ?? snapshot.scoringPreset)}
+            <div><dt>Scoring</dt><dd>{presetName(confirmation.changes.scoringPreset ?? snapshot.scoringPreset)}
               {confirmation.changes.customWeights && <small>
                 {confirmation.changes.customWeights.price}% price · {confirmation.changes.customWeights.delivery}% delivery · {confirmation.changes.customWeights.payment}% payment
               </small>}</dd></div>

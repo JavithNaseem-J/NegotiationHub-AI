@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react';
+import { PlusFieldCanvas } from './PlusFieldCanvas';
 
 const AeroShards = lazy(() => import('./AeroShards'));
 
@@ -42,7 +43,9 @@ export function AeroBackdrop({
 
   return (
     <div className={className} data-fallback={failed ? 'true' : undefined} aria-hidden="true">
-      {!failed && (
+      {!failed && count === 0 ? (
+        <PlusFieldCanvas paused={paused} onReady={onReady} />
+      ) : !failed ? (
         <Suspense fallback={null}>
           <AeroShards
             shardColor="#9cc9ff"
@@ -74,7 +77,7 @@ export function AeroBackdrop({
             onError={() => setFailed(true)}
           />
         </Suspense>
-      )}
+      ) : null}
     </div>
   );
 }

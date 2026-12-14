@@ -2,7 +2,7 @@ import { useEffect, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes,
 
 import type { TokenUsageSummary } from '../api/types';
 
-export function Button({ variant = 'primary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'quiet' }) {
+export function Button({ variant = 'primary', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'secondary' | 'quiet' | 'danger' }) {
   return <button className={`button button-${variant} ${className}`} {...props} />;
 }
 
@@ -16,12 +16,13 @@ export function StatusPill({ children, tone = 'neutral', status }: { children: R
 }
 
 export function InferenceNotice({ mode, hasLiveSupplier, tokenUsage }: { mode: 'mock' | 'cerebras' | 'mixed' | null | undefined; hasLiveSupplier: boolean; tokenUsage?: TokenUsageSummary | null }) {
-  return <p className="inference-notice">
-    {mode === 'mock' ? 'Mock negotiation · ' : mode === 'cerebras' ? 'Live AI · '
-      : mode === 'mixed' ? 'Mixed inference · ' : 'Inference mode unknown · '}
-    {hasLiveSupplier ? 'Simulated and live suppliers' : 'Simulated suppliers'}
-    {tokenUsage && tokenUsage.totalTokens > 0 ? ` · ${tokenUsage.totalTokens.toLocaleString()} tokens` : ''}
-  </p>;
+  const parts = [
+    mode === 'mock' ? 'Mock inference' : mode === 'cerebras' ? 'Live AI'
+      : mode === 'mixed' ? 'Mixed inference' : 'Inference mode unknown',
+  ];
+  if (hasLiveSupplier) parts.push('Live partner seat');
+  if (tokenUsage && tokenUsage.totalTokens > 0) parts.push(`${tokenUsage.totalTokens.toLocaleString()} tokens`);
+  return <p className="inference-notice">{parts.join(' · ')}</p>;
 }
 
 export function SelectControl(props: SelectHTMLAttributes<HTMLSelectElement>) {

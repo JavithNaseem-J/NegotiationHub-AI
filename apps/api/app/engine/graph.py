@@ -123,6 +123,83 @@ def _empty_scores() -> _ScoreFields:
     }
 
 
+def _yellow_round1_counter_offer(
+    rules: BuyerRules,
+    counterpart: StructuredOffer,
+    preferred_term: PaymentTerm,
+) -> StructuredOffer:
+    """Build a compliant Round-1 counteroffer toward buyer target when above target."""
+    terms = (
+        preferred_term
+        if preferred_term in rules.allowed_payment_terms
+        else counterpart.payment_terms
+    )
+    target_price = round(rules.target_unit_price, 2)
+    delivery_days = max(1, min(counterpart.delivery_days, rules.max_delivery_days))
+    return StructuredOffer(
+        unit_price=target_price,
+        delivery_days=delivery_days,
+        payment_terms=terms,
+        message=f"Round 1 counter toward target ${target_price:.2f}/unit and {terms}.",
+    )
+
+
+def _latest_passed_vendor_offer(bundle: RfqBundle, thread_id: str) -> StructuredOffer | None:
+    """Return a thread's latest guardrail-passed supplier offer without rival leaks."""
+    for row in reversed(bundle.rounds):
+        if (
+            row.thread_id == thread_id
+            and row.actor in {"VENDOR_AI", "HUMAN_VENDOR"}
+            and row.guardrail_status == GuardrailStatus.PASSED.value
+        ):
+            parsed = _recorded_offer(row)
+            if parsed.offer is not None:
+                return parsed.offer
+    return None
+
+
+def _competitive_hint(
+    bundle: RfqBundle,
+    thread_id: str,
+    round_num: int,
+    rules: BuyerRules,
+    weights: ScoringWeights,
+) -> str | None:
+    """Build anonymized competitive feedback for Round 2+ without revealing rival data."""
+    if round_num < 2:
+        return None
+    closed_inactive = {"WalkedAway", "InvalidOrBlocked", "Error", "TimedOut"}
+    other_scores: list[tuple[float, float]] = []
+    for other in bundle.threads:
+        if other.id == thread_id or other.status in closed_inactive:
+            continue
+        other_offer = _latest_passed_vendor_offer(bundle, other.id)
+        if other_offer is None:
+            continue
+        scored = score_offer(other_offer, rules, weights)
+        other_scores.append((scored.composite_score, -other_offer.unit_price))
+
+    if not other_scores:
+        return None
+    best_other = max(other_scores)
+    mine = _latest_passed_vendor_offer(bundle, thread_id)
+    if mine is None:
+        return (
+            "Market standing (anonymous): Other compliant supplier quotes are already on file; "
+            "offer competitive unit price and terms."
+        )
+    my_scored = score_offer(mine, rules, weights)
+    if best_other > (my_scored.composite_score, -mine.unit_price):
+        return (
+            "Market standing (anonymous): Another compliant offer is currently more "
+            "competitive; sharpen unit price or commercial terms to win."
+        )
+    return (
+        "Market standing (anonymous): Currently leading or tied among quoted suppliers; "
+        "confirm your strongest final terms."
+    )
+
+
 def _score_fields(
     offer: StructuredOffer | None,
     rules: BuyerRules,
@@ -711,13 +788,32 @@ class NegotiationEngine:
             last_action = _extract_action(raw)
             last_result = validate_turn_proposal(raw, rules)
 
-            should_retry = last_result.needs_retry or (
-                retry_on_blocked and last_result.status == GuardrailStatus.BLOCKED
+            enforce_round1_hold = self._max_rounds > 1 and not getattr(
+                self._model, "allows_baseline_round1_accept", False
+            )
+            yellow_r1_accept = (
+                ctx.role == "BUYER_AI"
+                and ctx.round_number == 1
+                and enforce_round1_hold
+                and last_action == "ACCEPT"
+                and ctx.last_offer_unit_price is not None
+                and ctx.last_offer_unit_price > rules.target_unit_price
+            )
+            should_retry = (
+                last_result.needs_retry
+                or (retry_on_blocked and last_result.status == GuardrailStatus.BLOCKED)
+                or (retry_on_blocked and yellow_r1_accept)
             )
             if not should_retry or attempt == 1:
                 break
             retry_used = True
-            retry_hint = "; ".join(last_result.violations) or "Return valid bounded JSON."
+            if yellow_r1_accept:
+                retry_hint = (
+                    f"Round 1 offer {ctx.last_offer_unit_price} exceeds target "
+                    f"{rules.target_unit_price}; propose COUNTER_OFFER instead of ACCEPT."
+                )
+            else:
+                retry_hint = "; ".join(last_result.violations) or "Return valid bounded JSON."
 
         assert last_result is not None
         offer = last_result.offer
@@ -808,6 +904,7 @@ class NegotiationEngine:
         buyer_offer: tuple[float | None, int | None, PaymentTerm | None],
         rules: BuyerRules,
         weights: ScoringWeights,
+        competitive_hint: str | None = None,
     ) -> tuple[int, bool, TurnAction | None, GuardrailResult | None]:
         b_price, b_days, b_terms = buyer_offer
         ctx = TurnContext(
@@ -824,6 +921,7 @@ class NegotiationEngine:
             last_offer_delivery_days=b_days,
             last_offer_payment_terms=b_terms,
             vendor_key=thread.vendor_key,
+            competitive_hint=competitive_hint,
         )
         v_action, v_check, retry_used, latency_ms, v_usage = await self._propose_turn(
             ctx=ctx,
@@ -963,6 +1061,11 @@ class NegotiationEngine:
                     if round_num < self._max_rounds:
                         continue
 
+                hint = None
+                if round_num >= 2:
+                    live_bundle = await asyncio.to_thread(self._repo.get_rfq_bundle, rfq_id)
+                    hint = _competitive_hint(live_bundle, thread_id, round_num, rules, weights)
+
                 saved_vendor = history.get((round_num, "VENDOR_AI"))
                 if saved_vendor is None:
                     version, done, _, v_check = await self._execute_ai_vendor_turn(
@@ -973,6 +1076,7 @@ class NegotiationEngine:
                         buyer_offer=buyer_offer,
                         rules=rules,
                         weights=weights,
+                        competitive_hint=hint,
                     )
                     if done:
                         return {}
@@ -996,6 +1100,10 @@ class NegotiationEngine:
                     )
                     return {}
 
+                if round_num >= 2:
+                    live_bundle = await asyncio.to_thread(self._repo.get_rfq_bundle, rfq_id)
+                    hint = _competitive_hint(live_bundle, thread_id, round_num, rules, weights)
+
                 buyer_ctx = TurnContext(
                     role="BUYER_AI",
                     rfq_id=rfq_id,
@@ -1011,6 +1119,7 @@ class NegotiationEngine:
                     last_offer_payment_terms=vendor_offer.payment_terms,
                     last_vendor_message=vendor_offer.message,
                     vendor_key=thread.vendor_key,
+                    competitive_hint=hint,
                 )
                 action, check, retried, latency, b_usage = await self._propose_turn(
                     ctx=buyer_ctx, rules=rules, retry_on_blocked=True
@@ -1024,6 +1133,7 @@ class NegotiationEngine:
                     round_num=round_num,
                     rules=rules,
                     weights=weights,
+                    preferred_payment_term=cast(PaymentTerm, rfq.preferred_payment_term),
                     vendor_offer=vendor_offer,
                     v_check=v_check,
                     action=action,
@@ -1075,6 +1185,7 @@ class NegotiationEngine:
         round_num: int,
         rules: BuyerRules,
         weights: ScoringWeights,
+        preferred_payment_term: PaymentTerm,
         vendor_offer: StructuredOffer,
         v_check: GuardrailResult,
         action: TurnAction | None,
@@ -1096,7 +1207,17 @@ class NegotiationEngine:
                 else "Buyer turn blocked by deterministic guardrails."
             )
             blocked = check.status != GuardrailStatus.PASSED or offer is None
-            accepted = not blocked and action == "ACCEPT" and v_check.passed
+            round1_yellow_hold = (
+                round_num == 1
+                and self._max_rounds > 1
+                and not getattr(self._model, "allows_baseline_round1_accept", False)
+                and vendor_offer.unit_price > rules.target_unit_price
+            )
+            accepted = (
+                not blocked and action == "ACCEPT" and v_check.passed and not round1_yellow_hold
+            )
+            if not blocked and action == "ACCEPT" and round1_yellow_hold:
+                offer = _yellow_round1_counter_offer(rules, vendor_offer, preferred_payment_term)
             published = vendor_offer if accepted else (None if blocked else offer)
             self._repo.record_round(
                 rfq_id=rfq_id,
@@ -1171,6 +1292,10 @@ class NegotiationEngine:
     ) -> dict[str, Any]:
         rules, weights = rules_from_rfq(rfq), weights_from_rfq(rfq)
         last_offer = last_check.offer if last_check is not None else None
+        hint = None
+        if round_num >= 2:
+            live_bundle = await asyncio.to_thread(self._repo.get_rfq_bundle, rfq.id)
+            hint = _competitive_hint(live_bundle, thread.id, round_num, rules, weights)
         buyer_ctx = TurnContext(
             role="BUYER_AI",
             rfq_id=rfq.id,
@@ -1185,6 +1310,7 @@ class NegotiationEngine:
             last_offer_delivery_days=last_offer.delivery_days if last_offer else None,
             last_offer_payment_terms=last_offer.payment_terms if last_offer else None,
             last_vendor_message=last_offer.message if last_offer else None,
+            competitive_hint=hint,
         )
         lease = self._lease.get()
         inference_mode = getattr(self._model, "inference_mode", None)
@@ -1248,7 +1374,18 @@ class NegotiationEngine:
                     and last_check.status == GuardrailStatus.PASSED
                     and last_offer is not None
                 )
-                if b_action == "ACCEPT" and human_offer_compliant and last_offer is not None:
+                human_round1_yellow_hold = (
+                    round_num == 2
+                    and self._max_rounds > 1
+                    and last_offer is not None
+                    and last_offer.unit_price > rules.target_unit_price
+                )
+                if (
+                    b_action == "ACCEPT"
+                    and human_offer_compliant
+                    and last_offer is not None
+                    and not human_round1_yellow_hold
+                ):
                     self._repo.record_round(
                         rfq_id=rfq.id,
                         thread_id=thread.id,
@@ -1280,6 +1417,12 @@ class NegotiationEngine:
                     self._finish_human_receipt(thread, transaction=txn)
                     return
 
+                if b_action == "ACCEPT" and human_round1_yellow_hold and last_offer is not None:
+                    b_offer = _yellow_round1_counter_offer(
+                        rules,
+                        last_offer,
+                        cast(PaymentTerm, rfq.preferred_payment_term),
+                    )
                 self._repo.record_round(
                     rfq_id=rfq.id,
                     thread_id=thread.id,

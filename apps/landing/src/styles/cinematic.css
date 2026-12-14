@@ -74,8 +74,7 @@
   padding: 10px 14px;
   border-radius: 10px;
   border: 1px solid rgba(52, 211, 153, 0.45);
-  background: rgba(11, 20, 30, 0.9);
-  backdrop-filter: blur(10px);
+  background: rgba(11, 20, 30, 0.94);
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.48);
   pointer-events: none;
 }
@@ -115,11 +114,11 @@
 
 .unblur-word {
   display: inline-block;
-  will-change: opacity, filter, transform;
+  will-change: opacity, transform;
 }
 
 .demo-frame {
-  clip-path: circle(120% at 50% 50%);
+  clip-path: inset(0% 0% 0% 0% round 12px);
 }
 
 @media (max-width: 900px) {
@@ -156,10 +155,12 @@
 @keyframes narrow-line { from { clip-path: inset(0 0 80% 0); translate: 0 24px; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .scroll-progress-bar {
+  .scroll-progress-bar,
+  .demo-scan-laser {
     display: none;
   }
-  .demo-frame {
+  .demo-frame,
+  .faq-item {
     clip-path: none !important;
   }
 }

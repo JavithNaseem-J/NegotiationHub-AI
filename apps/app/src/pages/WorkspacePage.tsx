@@ -30,30 +30,6 @@ function CredentialEntry({ onToken }: { onToken: (token: string) => void }) {
   </Card>;
 }
 
-function BuyerCredential({ token }: { token: string }) {
-  const [message, setMessage] = useState('');
-  return <section className="mission-access" aria-labelledby="mission-access-title">
-    <details>
-      <summary><h2 id="mission-access-title">Keep your buyer credential</h2></summary>
-      <p>Save this privately. You need it to reopen the RFQ after refreshing or closing this tab.</p>
-      <div className="mission-access-controls">
-        <Button variant="secondary" onClick={() => {
-          if (!navigator.clipboard?.writeText) {
-            setMessage('Clipboard unavailable. Select and copy the credential manually.');
-            return;
-          }
-          void navigator.clipboard.writeText(token).then(() => setMessage('Copied to clipboard.'))
-            .catch(() => setMessage('Clipboard unavailable. Select and copy the credential manually.'));
-        }}>Copy credential</Button>
-        <label className="sr-only" htmlFor="current-token">Buyer credential</label>
-        <input id="current-token" type="password" readOnly value={token} autoComplete="off"
-          onFocus={event => event.currentTarget.select()} />
-      </div>
-      {message && <p role="status">{message}</p>}
-    </details>
-  </section>;
-}
-
 function ActionArrow() {
   return <svg viewBox="0 0 20 20" fill="none" aria-hidden="true">
     <path d="M4 10h11m-4-4 4 4-4 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
@@ -106,7 +82,6 @@ function OwnedWorkspace({ id, token, view, navigate, attempts, healthMode, clear
   const waiting = snapshot.status === 'Negotiating'
     && snapshot.threads.some(thread => thread.status === 'WaitingHuman')
     && !snapshot.threads.some(thread => ['Active', 'ProcessingHuman'].includes(thread.status));
-  const lastUpdate = updates.at(-1)?.createdAt ?? snapshot.events?.at(-1)?.createdAt ?? snapshot.updatedAt;
   const displayStatus = active && updates.some(event => event.eventType === 'RFQ_STATUS_NEGOTIATING')
     ? 'Negotiating' : snapshot.status;
   const draft = displayStatus === 'Draft';
@@ -142,35 +117,29 @@ function OwnedWorkspace({ id, token, view, navigate, attempts, healthMode, clear
           <div><dt>Delivery limit</dt><dd>{snapshot.maxDeliveryDays} days</dd></div>
         </dl>
         {!active && <div className="mission-handoff" ref={handoff}>
-          <Button className="mission-action uiverse-gold-btn" onClick={() => navigate(id, 'compare')}>
-            <span>
-              {recoverable ? 'Open recovery handoff'
-                : snapshot.status === 'PendingApproval' ? 'Open comparison handoff' : 'View saved outcome'}
-              <ActionArrow />
-            </span>
+          <Button className="mission-action" onClick={() => navigate(id, 'compare')}>
+            {recoverable ? 'Open recovery handoff'
+              : snapshot.status === 'PendingApproval' ? 'Open comparison handoff' : 'View saved outcome'}
+            <ActionArrow />
           </Button>
         </div>}
       </div>
       {active && <div className="mission-workbar" ref={workbar} onFocus={() => { focusFromWorkbar.current = true; }}>
         <div><strong role="status">{session.connection}</strong>
-          {lastUpdate && <small>Last confirmed update <time dateTime={lastUpdate}>{new Date(lastUpdate).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</time></small>}
           {session.execution && <small role="status">{session.execution}</small>}
           {waiting && <small>Waiting for the live supplier to reply.</small>}
         </div>
         <div className="inline-actions">
           {session.needsRetry && <Button variant="secondary" onClick={session.reconnect}>Retry connection</Button>}
-          <Button variant="secondary" className="uiverse-gold-btn uiverse-cancel-btn" disabled={session.running || session.cancelling} onClick={session.cancel}>
-            <span>{session.cancelling ? 'Cancelling…' : 'Cancel negotiation'}</span>
+          <Button variant="danger" disabled={session.running || session.cancelling} onClick={session.cancel}>
+            {session.cancelling ? 'Cancelling…' : 'Cancel negotiation'}
           </Button>
-          <Button className="mission-action uiverse-gold-btn" disabled={session.running || session.cancelling} onClick={session.execute}>
-            <span>
-              {session.running ? 'Negotiation in progress' : snapshot.status === 'Draft' ? 'Start negotiation' : 'Continue negotiation'}
-              <ActionArrow />
-            </span>
+          <Button className="mission-action" disabled={session.running || session.cancelling} onClick={session.execute}>
+            {session.running ? 'Negotiation in progress' : snapshot.status === 'Draft' ? 'Start negotiation' : 'Continue negotiation'}
+            <ActionArrow />
           </Button>
         </div>
       </div>}
-      <BuyerCredential token={token} />
     </Card>
     {snapshot.parentRfqId && <Button variant="secondary" className="parent-rfq" onClick={() => navigate(snapshot.parentRfqId!, 'compare')}>View parent RFQ</Button>}
     <MissionControl snapshot={snapshot} updates={updates} waves={session.waves} draft={draft} />

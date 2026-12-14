@@ -73,8 +73,7 @@ export function Card({ rotate, scale, hasTitle = false, children }: CardProps) {
       style={{
         rotateX: rotate,
         scale,
-        boxShadow:
-          '0 0 #0000004d, 0 9px 20px #0000004a, 0 37px 37px #00000042, 0 84px 50px #00000026, 0 149px 60px #0000000a, 0 233px 65px #00000003',
+        boxShadow: '0 28px 60px -16px rgba(0, 0, 0, 0.55)',
       }}
       className={`${hasTitle ? '-mt-12 ' : ''}mx-auto aspect-[16/9] w-full max-w-[min(92vw,1200px,calc(76svh*1.778))] overflow-hidden rounded-[22px] md:rounded-[28px] border-2 md:border-4 border-solid border-[#6C6C6C] bg-[#070b12] p-0 shadow-2xl`}
     >

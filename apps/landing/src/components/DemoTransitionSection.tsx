@@ -64,6 +64,11 @@ export function DemoTransitionSection({
         </div>
 
         <div id="demo" className="demo-frame">
+          <div className="demo-scan-laser" aria-hidden="true" />
+          <span className="demo-hud-corner corner-tl" aria-hidden="true" />
+          <span className="demo-hud-corner corner-tr" aria-hidden="true" />
+          <span className="demo-hud-corner corner-bl" aria-hidden="true" />
+          <span className="demo-hud-corner corner-br" aria-hidden="true" />
           <div className="demo-copy">
             <p className="demo-description">
               The public demonstration uses <strong>live Cerebras AI with synthetic supplier personas</strong>{' '}

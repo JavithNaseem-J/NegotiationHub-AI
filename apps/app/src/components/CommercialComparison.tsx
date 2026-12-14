@@ -1,5 +1,5 @@
 import type { RankedOffer, RecordedTerms, RfqSnapshot } from '../api/types';
-import { label, money } from '../pages/missionFormat';
+import { label, money, presetName } from '../pages/missionFormat';
 
 export function OfferTerms({ terms }: { terms: RecordedTerms | RankedOffer }) {
   return <>{money(terms.unitPrice)} · {terms.deliveryDays} days · {label(terms.paymentTerms)}</>;
@@ -23,7 +23,7 @@ function SupplierDetails({ offer, snapshot }: { offer: RankedOffer; snapshot: Rf
   const percent = roundOne && roundOne.utilityScore > 0 && utilityImprovementPoints !== null
     ? utilityImprovementPoints / roundOne.utilityScore * 100 : null;
   return <details className="supplier-evidence">
-    <summary>{offer.vendorName} · Round 1 evidence</summary>
+    <summary>{offer.vendorName} · {finalOffer.roundNumber > 1 ? `Round 1 to ${finalOffer.roundNumber} comparison` : 'Round 1 breakdown'}</summary>
     <dl className="offer-evidence">
       <div><dt>Opening quote · Round 1</dt><dd>{roundOne
         ? <><OfferTerms terms={roundOne} /><small>{label(roundOne.guardrailStatus)} · utility / 100</small>
@@ -80,7 +80,7 @@ export function Recommendation({ recommendation, preset }: { recommendation: Ran
       </dl>
     </div>
     <div className="recommendation-score">
-      <p>Rank 1 · {label(preset).toLowerCase()} scoring</p>
+      <p>Rank 1 · {presetName(preset)} scoring</p>
       <ScoreMeter value={recommendation.compositeScore} name="Recommended offer utility score" showScale />
     </div>
   </div>;
@@ -93,7 +93,7 @@ export function ComparisonEvidence({ snapshot, recommended, alternatives }: {
 }) {
   return <details className="comparison-evidence">
     <summary>Scoring and offer evidence</summary>
-    <h2>Scoring weights · {label(snapshot.scoringPreset)}</h2>
+    <h2>Scoring weights · {presetName(snapshot.scoringPreset)}</h2>
     <ul className="weight-legend">{criteria.map(({ weight, label }) =>
       <li key={weight}>{label} weight {snapshot[weight]}%</li>)}</ul>
     {recommended && alternatives.length > 0 && <div className="comparison-tradeoffs">

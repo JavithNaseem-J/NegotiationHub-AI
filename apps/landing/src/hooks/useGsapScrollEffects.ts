@@ -49,18 +49,15 @@ export function useGsapScrollEffects(
 
     const setup = async () => {
       try {
-        const [{ gsap }, { ScrollTrigger }, smootherMod, splitMod] = await Promise.all([
+        const [{ gsap }, { ScrollTrigger }, splitMod] = await Promise.all([
           import('gsap'),
           import('gsap/ScrollTrigger'),
-          import('gsap/ScrollSmoother').catch(() => null),
           import('gsap/SplitText').catch(() => null),
         ]);
         if (disposed) return;
 
-        const ScrollSmoother = smootherMod?.ScrollSmoother;
         const SplitText = splitMod?.SplitText;
         const plugins: object[] = [ScrollTrigger];
-        if (ScrollSmoother) plugins.push(ScrollSmoother);
         if (SplitText) plugins.push(SplitText);
         gsap.registerPlugin(...plugins);
 
@@ -69,24 +66,12 @@ export function useGsapScrollEffects(
 
         mm.add(
           {
-            desktop: '(min-width: 1050px) and (min-height: 760px)',
-            narrow: '(max-width: 1049px), (max-height: 759px)',
+            desktop: '(min-width: 960px) and (min-height: 540px)',
+            narrow: '(max-width: 959px), (max-height: 539px)',
           },
           (context) => {
             const { desktop } = context.conditions ?? {};
-            const wrapper = root.querySelector('#smooth-wrapper');
             const content = root.querySelector('#smooth-content');
-
-            let smoother: { kill: () => void } | undefined;
-            if (desktop && ScrollSmoother && wrapper && content) {
-              smoother = ScrollSmoother.create({
-                wrapper: '#smooth-wrapper',
-                content: '#smooth-content',
-                smooth: 1.15,
-                effects: true,
-                smoothTouch: 0,
-              });
-            }
 
             // Effect #4: Opposing Hero Counter-Planes on desktop exit.
             const heroCopy = root.querySelector('.hero-copy');
@@ -117,8 +102,8 @@ export function useGsapScrollEffects(
                 if (aboutSplit.words.length) {
                   gsap.from(aboutSplit.words, {
                     opacity: 0.16,
-                    filter: 'blur(4px)',
-                    rotate: 2.5,
+                    y: 10,
+                    rotate: 1.5,
                     stagger: 0.035,
                     ease: 'power2.out',
                     scrollTrigger: {
@@ -143,51 +128,122 @@ export function useGsapScrollEffects(
               }
             }
 
-            scrubFrom(
-              gsap,
-              root,
-              '.faq-list details',
-              desktop ? { y: 20, opacity: 0.25, stagger: 0.08 } : { y: 18, opacity: 0, stagger: 0.08 },
-              '.faq-list',
-              'top 92%',
-              'top 68%',
-              0.65,
-            );
+            if (desktop) {
+              scrubFrom(
+                gsap,
+                root,
+                '.faq-intro',
+                { y: 26, opacity: 0.2 },
+                '.faq-layout',
+                'top 92%',
+                'top 42%',
+                0.9,
+              );
+              const faqDetails = root.querySelectorAll<HTMLElement>('.faq-list details');
+              const faqListTrigger = root.querySelector('.faq-list');
+              if (faqDetails.length && faqListTrigger) {
+                gsap.fromTo(
+                  faqDetails,
+                  {
+                    y: 28,
+                    opacity: 0.1,
+                    clipPath: 'polygon(0% 0%, 6% 0%, 0% 100%, 0% 100%)',
+                  },
+                  {
+                    y: 0,
+                    opacity: 1,
+                    clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)',
+                    duration: 0.9,
+                    stagger: 0.3,
+                    ease: 'power2.out',
+                    scrollTrigger: {
+                      trigger: faqListTrigger,
+                      start: 'top 90%',
+                      end: 'bottom 58%',
+                      scrub: 0.95,
+                    },
+                  },
+                );
+              }
+            } else {
+              scrubFrom(
+                gsap,
+                root,
+                '.faq-list details',
+                { y: 18, opacity: 0, stagger: 0.2 },
+                '.faq-list',
+                'top 92%',
+                'bottom 68%',
+                0.75,
+              );
+            }
 
             scrubFrom(
               gsap,
               root,
               '.faq-line',
-              { scaleX: 0, stagger: 0.08, ease: 'power2.out' },
+              { scaleX: 0, duration: 0.9, stagger: 0.3, ease: 'power2.out' },
               '.faq-list',
               'top 90%',
-              'top 64%',
-              0.65,
+              'bottom 58%',
+              0.95,
             );
 
-            // Smooth full-width lift reveal on Final CTA card without slicing text.
-            scrubFrom(
-              gsap,
-              root,
-              '.demo-frame',
-              { scale: 0.96, y: 28, opacity: 0.45 },
-              '.demo-frame',
-              'top 92%',
-              'top 60%',
-              0.75,
-            );
+            // Option 2 HUD Aperture Unmask + Horizon Scanner sweep on See Demo frame.
+            const demoFrame = root.querySelector<HTMLElement>('.demo-frame');
+            if (demoFrame) {
+              const demoTl = gsap.timeline({
+                scrollTrigger: {
+                  trigger: demoFrame,
+                  start: 'top 95%',
+                  end: 'bottom 99%',
+                  scrub: 0.75,
+                },
+              });
+              demoTl.fromTo(
+                demoFrame,
+                {
+                  clipPath: 'inset(42% 2% 42% 2% round 12px)',
+                  y: 24,
+                  scale: 0.96,
+                  opacity: 0.25,
+                },
+                {
+                  clipPath: 'inset(0% 0% 0% 0% round 12px)',
+                  y: 0,
+                  scale: 1,
+                  opacity: 1,
+                  ease: 'power2.out',
+                },
+                0,
+              );
 
-            if (desktop) {
-              const lowerBand = root.querySelector('.lower-sections-band');
-              const lowerAtmo = root.querySelector('.lower-atmosphere-sticky');
-              if (lowerBand && lowerAtmo) {
-                ScrollTrigger.create({
-                  trigger: lowerBand,
-                  start: 'top top',
-                  end: 'bottom bottom',
-                  pin: lowerAtmo,
-                  pinSpacing: false,
-                });
+              const scanLaser = demoFrame.querySelector<HTMLElement>('.demo-scan-laser');
+              if (scanLaser) {
+                demoTl.fromTo(
+                  scanLaser,
+                  { y: 0, opacity: 0 },
+                  {
+                    y: () => demoFrame.offsetHeight || 220,
+                    keyframes: [
+                      { opacity: 0.95, duration: 0.18 },
+                      { opacity: 0.95, duration: 0.68 },
+                      { opacity: 0, duration: 0.14 },
+                    ],
+                    ease: 'none',
+                  },
+                  0,
+                );
+              }
+
+              const corners = demoFrame.querySelectorAll<HTMLElement>('.demo-hud-corner');
+              if (corners.length) {
+                demoTl.fromTo(
+                  corners,
+                  { scale: 1.45, opacity: 0 },
+                  { scale: 1, opacity: 1, ease: 'power2.out' },
+                  0.12,
+                );
               }
             }
 
@@ -211,7 +267,6 @@ export function useGsapScrollEffects(
 
             return () => {
               aboutSplit?.revert();
-              smoother?.kill();
             };
           },
         );
@@ -237,18 +292,6 @@ export function useGsapScrollEffects(
 }
 
 export async function scrollToTargetSmooth(target: HTMLElement, instant: boolean) {
-  if (!instant) {
-    try {
-      const { ScrollSmoother } = await import('gsap/ScrollSmoother');
-      const smoother = ScrollSmoother.get();
-      if (smoother) {
-        smoother.scrollTo(target, true, 'top 84px');
-        return;
-      }
-    } catch {
-      // Fall through to native scrollIntoView when ScrollSmoother is unavailable.
-    }
-  }
   target.scrollIntoView({
     behavior: instant ? 'instant' : 'smooth',
     block: 'start',

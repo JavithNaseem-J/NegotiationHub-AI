@@ -96,6 +96,7 @@ class TurnContext:
     last_vendor_message: str | None = None
     retry_hint: str | None = None
     vendor_key: str = ""
+    competitive_hint: str | None = None
 
 
 class ModelAdapter(Protocol):
@@ -150,6 +151,13 @@ def _build_messages(ctx: TurnContext) -> list[dict[str, str]]:
         f"Latest counterpart offer: price={ctx.last_offer_unit_price}, "
         f"delivery_days={ctx.last_offer_delivery_days}, terms={ctx.last_offer_payment_terms}.",
     ]
+    if ctx.role == "BUYER_AI" and ctx.round_number == 1:
+        parts.append(
+            "Round 1 policy: Do NOT accept quotes above target_unit_price; "
+            "issue COUNTER_OFFER toward target_unit_price."
+        )
+    if ctx.competitive_hint:
+        parts.append(ctx.competitive_hint)
     if ctx.last_vendor_message:
         parts.append(wrap_untrusted_vendor_message(ctx.last_vendor_message))
     if ctx.retry_hint:

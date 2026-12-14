@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { Button, ConfirmDialog } from './Primitives';
 
 type Theme = 'dark' | 'light';
@@ -15,13 +16,39 @@ function initialTheme(): Theme {
 
 export function ThemePicker() {
   const [theme, setTheme] = useState<Theme>(initialTheme);
+  const buttonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
-  const changeTheme = (next: Theme) => { try { localStorage.setItem('negotiationhub:theme', next); } catch { /* Theme still applies to this tab. */ } setTheme(next); };
+  const changeTheme = (next: Theme) => {
+    try { localStorage.setItem('negotiationhub:theme', next); } catch { /* Theme still applies to this tab. */ }
+    const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const button = buttonRef.current;
+    const doc = document as Document & {
+      startViewTransition?: (callback: () => void) => { ready: Promise<void> };
+    };
+    if (!reduced && button && typeof doc.startViewTransition === 'function') {
+      const rect = button.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+      const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+      const transition = doc.startViewTransition(() => {
+        flushSync(() => setTheme(next));
+        document.documentElement.dataset.theme = next;
+      });
+      void transition.ready.then(() => {
+        document.documentElement.animate(
+          { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`] },
+          { duration: 440, easing: 'cubic-bezier(.22, 1, .36, 1)', pseudoElement: '::view-transition-new(root)' },
+        );
+      }, () => undefined);
+      return;
+    }
+    setTheme(next);
+  };
   const next = theme === 'dark' ? 'light' : 'dark';
   const label = `Theme: ${theme}. Switch to ${next}.`;
-  return <button type="button" className="theme-switch" aria-label={label} title={label} onClick={() => changeTheme(next)}>
+  return <button ref={buttonRef} type="button" className="theme-switch" aria-label={label} title={label} onClick={() => changeTheme(next)}>
     <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <path d={themeIcon[theme]} stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
@@ -58,6 +85,6 @@ export function AppShell({ children, active, onNew, onLive, hasRfq, warnOnNew }:
       </header>
       <main id="main" className="main-content">{children}</main>
     </div>
-    <ConfirmDialog open={confirmOpen} title="Leave this request?" onCancel={() => setConfirmOpen(false)} onConfirm={() => { setConfirmOpen(false); onNew(); }}>Unsent changes or this tab's buyer credential will be lost. Keep the credential securely before leaving.</ConfirmDialog>
+    <ConfirmDialog open={confirmOpen} title="Leave this request?" onCancel={() => setConfirmOpen(false)} onConfirm={() => { setConfirmOpen(false); onNew(); }}>Unsent changes or active view state on this page will be cleared if you leave.</ConfirmDialog>
   </div>;
 }

@@ -13,9 +13,54 @@ html:has(.compare-workspace) { scrollbar-width: none; }
 }
 .compare-title-copy { display: flex; flex-wrap: wrap; align-items: baseline; gap: .35rem 1rem; }
 .compare-title-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.compare-title h1 { margin: 0; font: 700 1.5rem/1.2 Space Grotesk,system-ui,sans-serif; letter-spacing: -.035em; }
+.compare-title h1 { margin: 0; font: 700 clamp(1.55rem, 2.2vw, 1.85rem)/1.18 Space Grotesk,system-ui,sans-serif; letter-spacing: -.025em; text-wrap: balance; }
 .compare-title .inference-notice { margin: 0; color: var(--text-muted); font-size: .875rem; }
-.compare-title .button { min-height: 44px; font-size: .9rem; }
+.compare-title .button { min-height: 42px; font-size: .875rem; }
+.compare-title .compare-export-button {
+  --export-face-height: 40px;
+  width: 96px;
+  height: 42px;
+  margin-inline-start: auto;
+  padding: 0;
+  overflow: hidden;
+  display: inline-block;
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+  background: var(--surface);
+  color: var(--accent);
+  font-size: .84rem;
+  white-space: nowrap;
+}
+.compare-title .compare-export-button:hover:not(:disabled) {
+  transform: none;
+  border-color: var(--accent);
+  background: var(--wash);
+}
+.compare-export-content {
+  display: block;
+  transform: translateY(calc(-1 * var(--export-face-height)));
+}
+.compare-export-face {
+  display: grid;
+  place-items: center;
+  height: var(--export-face-height);
+}
+.compare-export-icon {
+  width: 20px;
+  height: 20px;
+  opacity: 0;
+}
+@media (hover: hover) {
+  .compare-export-button:hover .compare-export-content,
+  .compare-export-button:focus-visible .compare-export-content { transform: translateY(0); }
+  .compare-export-button:hover .compare-export-label,
+  .compare-export-button:focus-visible .compare-export-label { opacity: 0; }
+  .compare-export-button:hover .compare-export-icon,
+  .compare-export-button:focus-visible .compare-export-icon { opacity: 1; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .compare-export-content { transition: transform 220ms cubic-bezier(.2,.7,.25,1); }
+  .compare-export-label, .compare-export-icon { transition: opacity 200ms ease-out; }
+}
 /*
  * From Uiverse.io by d3uceY - https://uiverse.io/d3uceY/shy-jellyfish-50
  * MIT License, Copyright (c) d3uceY (Onyekwelu "Deuce" Jesse), d3uceY (Onyekwelu "Deuce" Jesse)
@@ -38,51 +83,13 @@ html:has(.compare-workspace) { scrollbar-width: none; }
  * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
  * THE SOFTWARE.
  */
-.compare-title .compare-export-button {
-  --export-face-height: 42px;
-  width: 86px;
-  height: 44px;
-  margin-inline-start: auto;
-  padding: 0;
-  overflow: hidden;
-  border: none;
-  border-radius: 0;
-  background: transparent;
-  color: var(--accent);
-  font-size: 13px;
-  white-space: nowrap;
-}
-.compare-title .compare-export-button:hover { transform: none; }
-.compare-export-content {
-  display: block;
-  transform: translateY(calc(-1 * var(--export-face-height)));
-}
-.compare-export-face {
-  display: grid;
-  place-items: center;
-  height: var(--export-face-height);
-}
-.compare-export-icon { fill: currentColor; opacity: 0; }
-@media (hover: hover) {
-  .compare-export-button:hover .compare-export-content { transform: translateY(0); }
-  .compare-export-button:hover .compare-export-label { opacity: 0; }
-  .compare-export-button:hover .compare-export-icon { opacity: 1; }
-}
-@media (hover: hover) and (prefers-reduced-motion: no-preference) {
-  .compare-export-content { transition: transform 250ms ease-in-out; }
-  .compare-export-label, .compare-export-icon { transition: opacity 250ms ease-in-out; }
-  .compare-export-button:focus .compare-export-icon { animation: compare-export-heartbeat 1.5s ease-in-out infinite both; }
-}
-@keyframes compare-export-heartbeat {
-  from, 45% { transform: scale(1); animation-timing-function: ease-out; }
-  10% { transform: scale(.91); animation-timing-function: ease-in; }
-  17% { transform: scale(.98); animation-timing-function: ease-out; }
-  33% { transform: scale(.87); animation-timing-function: ease-in; }
-}
+/* Compare export button uses .compare-export-btn above */
 .compare-context { border-block-end: 1px solid var(--line); padding-block: .4rem; }
 .compare-context-heading { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; margin-bottom: .1rem; }
-.compare-context h2, .decision-panel h2, .compare-offers h2, .comparison-evidence h2 {
-  font: 700 1.15rem/1.25 Space Grotesk,system-ui,sans-serif;
+.compare-context h2 { font: 700 clamp(1.18rem, 1.5vw, 1.36rem)/1.25 Geist,system-ui,sans-serif; letter-spacing: -.018em; }
+.decision-panel h2, .compare-offers h2, .comparison-evidence h2 {
+  font: 600 1.05rem/1.3 Geist,system-ui,sans-serif;
+  letter-spacing: -.012em;
 }
 .recovery-form p { color: var(--text-muted); margin-block: .35rem .75rem; }
 .compare-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(245px, .39fr); gap: 1rem; align-items: start; }
@@ -143,7 +150,7 @@ html:has(.compare-workspace) { scrollbar-width: none; }
   gap: .65rem 1.25rem;
   align-items: end;
 }
-.compare-recommendation h3 { margin: 0; font: 700 clamp(1.2rem, 1.75vw, 1.5rem)/1.2 Space Grotesk, sans-serif; overflow-wrap: anywhere; }
+.compare-recommendation h3 { margin: 0; font: 700 clamp(1.22rem, 1.65vw, 1.42rem)/1.22 Geist, sans-serif; letter-spacing: -.018em; overflow-wrap: anywhere; }
 .recommendation-terms { display: flex; flex-wrap: wrap; gap: .35rem 1.15rem; margin: .3rem 0 0; }
 .recommendation-terms dt { color: var(--text-muted); font-size: .82rem; }
 .recommendation-terms dd { margin: 0; font-size: .95rem; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
@@ -174,21 +181,6 @@ html:has(.compare-workspace) { scrollbar-width: none; }
   margin: 0;
 }
 .decision-supplier select { height: 42px; min-height: 42px; }
-.decision-actions .reject-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: .4rem;
-  margin-inline-start: auto;
-  border-color: color-mix(in srgb, var(--negative) 45%, var(--line));
-  background: color-mix(in srgb, var(--negative) 6%, var(--surface));
-  color: var(--negative);
-}
-.decision-actions .reject-action:hover:not(:disabled) {
-  border-color: var(--negative);
-  background: color-mix(in srgb, var(--negative) 12%, var(--surface));
-}
-.reject-action svg { flex: none; width: 1rem; height: 1rem; }
 .recovery-form fieldset { display: grid; gap: .65rem; min-width: 0; }
 .commercial-dialog label { color: var(--text-muted); font-size: .85rem; }
 .comparison-evidence { border-block: 1px solid var(--line); padding-block: .4rem; }
@@ -203,14 +195,20 @@ html:has(.compare-workspace) { scrollbar-width: none; }
   font-variant-numeric: lining-nums tabular-nums;
 }
 .receipt-award { align-items: end; }
-.receipt-award:has(.receipt-total) { grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, .65fr)) minmax(0, 1fr); }
+.receipt-award:has(.receipt-total) {
+  grid-template-columns: repeat(5, auto);
+  justify-content: space-between;
+  gap: .65rem 1.5rem;
+}
 .decision-receipt dt { color: var(--text-muted); font-size: .83rem; }
 .decision-receipt dd { margin: .15rem 0 0; line-height: 1.25; overflow-wrap: anywhere; }
 .receipt-award dd { font-weight: 600; }
-.receipt-supplier dd { font: 700 1.45rem/1.18 Space Grotesk, system-ui, sans-serif; }
+.receipt-supplier dd { font: 700 1.38rem/1.2 Geist, system-ui, sans-serif; letter-spacing: -.018em; }
 .receipt-total dd { font-size: 1.4rem; }
 .receipt-meta {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1.45fr) max-content;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: .65rem 1.5rem;
   border-top: 1px solid var(--line);
   padding-top: .65rem;
   font-size: .9rem;
@@ -241,7 +239,10 @@ html:has(.compare-workspace) { scrollbar-width: none; }
   .compare-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 980px) {
-  .receipt-award:has(.receipt-total), .receipt-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .receipt-award:has(.receipt-total), .receipt-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
+  }
   .receipt-supplier { grid-column: 1 / -1; }
 }
 @media (max-width: 780px) {

@@ -1,26 +1,64 @@
 import { useEffect, useRef, useState } from 'react';
 import { roundPayload } from '../api/auditStream';
 import type { AuditEvent, RecordedRound, RfqSnapshot, StreamEvent, SupplierThread } from '../api/types';
-import { label, money } from '../pages/missionFormat';
+import { label, money, presetName } from '../pages/missionFormat';
 import { Card, SelectControl, StatusPill } from './Primitives';
 
 type Wave = { event: StreamEvent; at: number };
 const vendorRound = (round: RecordedRound) => round.actor === 'VENDOR_AI' || round.actor === 'HUMAN_VENDOR';
-const time = (value: string) => new Date(value).toLocaleTimeString('en-GB', { timeZone: 'UTC' });
+const localTime = (value: string) => new Date(value).toLocaleString(undefined, {
+  month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', timeZoneName: 'short',
+});
 const latest = <T,>(items: T[], predicate: (item: T) => boolean) => items.filter(predicate).at(-1);
-const blockedOfferPrice = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', currencyDisplay: 'code' });
 
-function PriceHistory({ rounds }: { rounds: RecordedRound[] }) {
-  const prices = rounds.filter(vendorRound).flatMap(round => round.unitPrice === null ? [] : [round.unitPrice]);
-  if (prices.length < 2) return null;
-  const lo = Math.min(...prices);
-  const range = Math.max(...prices) - lo || 1;
-  const points = prices.map((price, i) => `${2 + i * 96 / (prices.length - 1)},${28 - (price - lo) * 24 / range}`);
+function PriceHistory({ rounds, maxUnitPrice }: { rounds: RecordedRound[]; maxUnitPrice: number }) {
+  const offers = rounds.filter(round => vendorRound(round) && round.unitPrice !== null);
+  if (offers.length < 2) return null;
+  const first = offers[0]!;
+  const last = offers[offers.length - 1]!;
+  const prices = offers.map(round => round.unitPrice!);
+  const minPrice = Math.min(...prices);
+  const maxPrice = Math.max(...prices);
+  const range = maxPrice - minPrice || 1;
+  const padX = 12;
+  const width = 240;
+  const height = 56;
+  const coords = offers.map((round, index) => ({
+    x: padX + index * (width - padX * 2) / (offers.length - 1),
+    y: 44 - (round.unitPrice! - minPrice) * 32 / range,
+    blocked: round.guardrailStatus === 'BLOCKED',
+    roundNumber: round.roundNumber,
+    price: round.unitPrice!,
+  }));
+  const linePoints = coords.map(point => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(' ');
+  const areaPoints = `${coords[0]!.x.toFixed(1)},${height} ${linePoints} ${coords[coords.length - 1]!.x.toFixed(1)},${height}`;
+  const delta = last.unitPrice! - first.unitPrice!;
+  const pct = first.unitPrice! > 0 ? (delta / first.unitPrice!) * 100 : 0;
+  const deltaText = delta === 0 ? 'Unchanged' : `${delta > 0 ? '+' : ''}${pct.toFixed(1)}%`;
+  const deltaTone = delta < 0 ? 'positive' : delta > 0 ? 'attention' : 'neutral';
+  const showCeiling = maxUnitPrice >= minPrice && maxUnitPrice <= maxPrice * 1.08;
+  const ceilingY = 44 - (maxUnitPrice - minPrice) * 32 / range;
+
   return <figure className="price-history">
-    <svg viewBox="0 0 100 32" role="img" aria-label={`Recorded supplier prices: ${prices.map(money).join(', ')}`}>
-      <polyline points={points.join(' ')} />
+    <div className="price-history-head">
+      <figcaption>Price progression</figcaption>
+      <span className={`price-delta tone-${deltaTone}`}>
+        {money(first.unitPrice!)} → {money(last.unitPrice!)} <small>({deltaText})</small>
+      </span>
+    </div>
+    <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`Recorded supplier prices: ${prices.map(money).join(', ')}`}>
+      {showCeiling && <line className="price-ceiling-line" x1={padX} y1={ceilingY} x2={width - padX} y2={ceilingY} />}
+      <polygon className="price-area" points={areaPoints} />
+      <polyline className="price-line" points={linePoints} />
+      {coords.map((point, index) => <circle key={`${point.roundNumber}-${index}`} cx={point.x} cy={point.y} r="3.2"
+        className={point.blocked ? 'price-point-blocked' : 'price-point'} />)}
     </svg>
-    <figcaption>Supplier price history</figcaption>
+    <ol className="price-history-steps">
+      {offers.map((round, index) => <li key={`${round.id}-${round.roundNumber}-${index}`} data-blocked={round.guardrailStatus === 'BLOCKED' || undefined}>
+        <span>R{round.roundNumber}</span>
+        <strong>{money(round.unitPrice!)}</strong>
+      </li>)}
+    </ol>
   </figure>;
 }
 
@@ -44,34 +82,38 @@ function Offer({ title, round, flash }: { title: string; round?: RecordedRound; 
   return <div className={`mission-offer${title === 'Supplier offer' ? ' mission-offer-current' : ''}`}>
     <strong>{title} · Round {round.roundNumber}</strong>
     <div className="mission-terms">
-      {round.unitPrice !== null && <b>{money(round.unitPrice)} <small>/ unit</small></b>}
-      {round.deliveryDays !== null && <span>{round.deliveryDays} days</span>}
-      {round.paymentTerms && <span>{label(round.paymentTerms)}</span>}
+      {round.unitPrice !== null && <span className="mission-price-row"><b>{money(round.unitPrice)}</b><small>/ unit</small></span>}
+      {(round.deliveryDays !== null || round.paymentTerms) && <span className="mission-meta-row">
+        {round.deliveryDays !== null && <span>{round.deliveryDays} days</span>}
+        {round.paymentTerms && <span>{label(round.paymentTerms)}</span>}
+      </span>}
     </div>
     <div key={pulse ? flash.eventId : 'guardrail'} className={pulse ? 'mission-guardrail rule-highlight' : 'mission-guardrail'}>
       {policyLabels[round.guardrailStatus] ?? label(round.guardrailStatus)}{round.retryUsed && ' · Retry recorded'}
     </div>
     {round.guardrailViolations.length > 0 && <ul className="mission-violations">
-      {round.guardrailViolations.map(code => <li key={code}>{violationLabel(code)} <code>{code}</code></li>)}
+      {round.guardrailViolations.map(code => <li key={code}>{violationLabel(code)}</li>)}
     </ul>}
   </div>;
 }
 
-function SupplierLane({ thread, rounds, waves, updates, draft }: {
-  thread: SupplierThread; rounds: RecordedRound[]; waves: Record<string, Wave>; updates: StreamEvent[]; draft: boolean;
+function SupplierLane({ thread, rounds, waves, updates, draft, maxUnitPrice }: {
+  thread: SupplierThread; rounds: RecordedRound[]; waves: Record<string, Wave>; updates: StreamEvent[]; draft: boolean; maxUnitPrice: number;
 }) {
   const buyer = waves[`${thread.id}:buyer`]?.event;
   const vendor = waves[`${thread.id}:vendor`]?.event;
   const statusActivity = waves[`${thread.id}:status`]?.event;
   const threadEvents = updates.filter(event => event.threadId === thread.id);
   const state = latest(threadEvents, event => event.eventType === 'THREAD_STATUS_CHANGED');
-  const deadline = latest(threadEvents, event => event.eventType === 'HUMAN_TURN_OPENED')?.payload.turnDeadlineAt ?? thread.turnDeadlineAt;
   const status = typeof state?.payload.newStatus === 'string' ? state.payload.newStatus : thread.status;
   const turn = Math.max(thread.currentRound ?? 0, ...rounds.map(round => round.roundNumber));
   const awaitingStart = draft && turn === 0 && status === 'Active';
   return <article aria-label={thread.vendorName} className="mission-lane">
     <header>
-      <div><h3>{thread.vendorName}</h3><span>{thread.mode === 'AI' ? 'Simulated supplier' : 'Live human supplier'}</span></div>
+      <div className="mission-lane-title">
+        <h3>{thread.vendorName}</h3>
+        {thread.mode !== 'AI' && <span className="mission-lane-badge">Live partner</span>}
+      </div>
     </header>
     {!awaitingStart && <>
       <div className="mission-lane-meta">
@@ -80,13 +122,13 @@ function SupplierLane({ thread, rounds, waves, updates, draft }: {
         </span>
         <p className="mission-round">{turn ? `Round ${turn} of 5` : 'No rounds recorded'}</p>
       </div>
-      {status === 'WaitingHuman' && <p className="mission-human">Waiting for vendor reply{typeof deadline === 'string' && ` until ${time(deadline)} UTC`}</p>}
+      {status === 'WaitingHuman' && <p className="mission-human">Waiting for vendor reply</p>}
       {status === 'ProcessingHuman' && <p className="mission-human">Vendor reply accepted. Processing recorded turn.</p>}
       <Offer title="Supplier offer" round={latest(rounds, round => vendorRound(round) && round.unitPrice !== null)} flash={vendor} />
       <details className="mission-lane-details">
         <summary>Buyer response and price history</summary>
         <Offer title="Buyer response" round={latest(rounds, round => round.actor === 'BUYER_AI')} flash={buyer} />
-        <PriceHistory rounds={rounds} />
+        <PriceHistory rounds={rounds} maxUnitPrice={maxUnitPrice} />
       </details>
     </>}
   </article>;
@@ -104,9 +146,11 @@ function eventText(event: AuditEvent) {
   if (event.eventType === 'RFQ_CREATED') return 'Draft saved';
   if (event.eventType === 'HUMAN_TURN_OPENED') return 'Vendor invited to reply';
   if (event.eventType === 'RFQ_STATUS_PENDINGAPPROVAL') return 'Offer review opened';
+  if (event.eventType === 'EXECUTION_RESUMED') return 'Execution resumed';
+  if (event.eventType === 'EXECUTION_STARTED') return 'Negotiation started';
   if (event.eventType === 'THREAD_STATUS_CHANGED' || event.eventType.startsWith('RFQ_STATUS_'))
     return label(String(event.payload.newStatus));
-  return label(event.eventType);
+  return presetName(event.eventType);
 }
 
 function ExactAuditRecord({ event }: { event: AuditEvent }) {
@@ -122,8 +166,8 @@ function EventList({ events, threads, detailed = false }: { events: AuditEvent[]
   return <ol className="mission-events">{events.map(event => {
     const round = roundPayload(event);
     const supplier = threads.find(thread => thread.id === event.threadId);
-    return <li key={event.eventId}>
-      <time dateTime={event.createdAt}>{time(event.createdAt)} UTC</time>
+    return <li key={event.eventId} title={detailed ? undefined : localTime(event.createdAt)}>
+      {detailed && <time dateTime={event.createdAt}>{localTime(event.createdAt)}</time>}
       <strong>{supplier && `${supplier.vendorName} · `}{eventText(event)}</strong>
       {detailed && round && <><p>{round.message}</p>
         {round.guardrailViolations.length > 0 && <p>{round.guardrailViolations.join(', ')}</p>}
@@ -169,8 +213,8 @@ export function MissionControl({ snapshot, updates, waves, draft }: {
   const lanes = threads.filter(thread => !filtered || thread.id === filtered)
     .map(thread => ({ thread, rounds: rounds.filter(round => round.threadId === thread.id) }));
   const latestBlocks = lanes.flatMap(({ thread, rounds }) => {
-    const blocked = latest(rounds, round => vendorRound(round) && round.guardrailStatus === 'BLOCKED');
-    return blocked ? [{ thread, blocked }] : [];
+    const currentOffer = latest(rounds, round => vendorRound(round) && round.unitPrice !== null);
+    return currentOffer?.guardrailStatus === 'BLOCKED' ? [{ thread, blocked: currentOffer }] : [];
   });
   return <div className="mission-grid">
     <div className="mission-board-main" ref={panel}>
@@ -191,14 +235,14 @@ export function MissionControl({ snapshot, updates, waves, draft }: {
           <h3 id="mission-blocked-title">Blocked supplier offers</h3>
           <ul>{latestBlocks.map(({ thread, blocked }) => <li key={thread.id}>
             <strong>{thread.vendorName}</strong> · Round {blocked.roundNumber}
-            {blocked.unitPrice !== null && ` · ${blockedOfferPrice.format(blocked.unitPrice)} per unit`}
+            {blocked.unitPrice !== null && ` · ${money(blocked.unitPrice)} per unit`}
             {blocked.guardrailViolations.length > 0 && <p>{blocked.guardrailViolations.map(violationLabel).join(' · ')}</p>}
           </li>)}</ul>
         </section>}
         {!threads.length && <p>No suppliers are recorded for this RFQ.</p>}
         <div className="mission-lanes" data-count={lanes.length}>
           {lanes.map(({ thread, rounds }) => <SupplierLane key={thread.id} thread={thread}
-            rounds={rounds} waves={visibleWaves} updates={updates} draft={draft} />)}
+            rounds={rounds} waves={visibleWaves} updates={updates} draft={draft} maxUnitPrice={snapshot.maxUnitPrice} />)}
         </div>
       </section>
       <div className="mission-board-audit"><AuditHistory events={visibleEvents} threads={threads} /></div>
@@ -212,7 +256,7 @@ export function MissionControl({ snapshot, updates, waves, draft }: {
           <div><dt>Delivery limit</dt><dd>{snapshot.maxDeliveryDays} days</dd></div>
           <div><dt>Allowed payment</dt><dd>{snapshot.allowedPaymentTerms?.map(label).join(', ')}</dd></div>
           <div><dt>Preferred payment</dt><dd>{snapshot.preferredPaymentTerm && label(snapshot.preferredPaymentTerm)}</dd></div>
-          <div><dt>Scoring preset</dt><dd>{label(snapshot.scoringPreset)}</dd></div>
+          <div><dt>Scoring preset</dt><dd>{presetName(snapshot.scoringPreset)}</dd></div>
         </dl>
       </section>
     </aside>
