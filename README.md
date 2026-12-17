@@ -33,17 +33,18 @@ flowchart TD
 
 | Decision | Implementation |
 | --- | --- |
-| Coordinate suppliers independently | LangGraph fans out one thread per supplier with `Send` and uses interrupts for human vendor turns and buyer approval. [Graph](apps/api/app/engine/graph.py) |
-| Constrain LLM output | Cerebras is the runtime inference provider. The adapter requests strict JSON Schema output from a configurable model, `gpt-oss-120b` by default. It bounds retries and limits concurrent model calls per event loop. [Adapter](apps/api/app/ai/adapter.py) |
-| Enforce commercial rules in code | Deterministic checks enforce price, delivery, and payment limits before an offer is eligible. The scorer ranks eligible offers on a 0–100 utility scale using buyer weights. [Guardrails](apps/api/app/domain/guardrails.py) · [Scoring](apps/api/app/domain/scoring.py) |
-| Ground comparison in recorded offers | The comparison view uses stored rounds and scored offers. The final decision is a separate buyer action. [Comparison](apps/api/app/engine/comparison.py) · [Decision page](apps/app/src/pages/CompareDecidePage.tsx) |
+| Coordinate suppliers independently | LangGraph fans out one thread per supplier with `Send` and uses interrupts for human vendor turns and buyer approval.|
+| Constrain LLM output | Cerebras is the runtime inference provider. The adapter requests strict JSON Schema output from a configurable model, `gpt-oss-120b` by default. It bounds retries and limits concurrent model calls per event loop. |
+| Enforce commercial rules in code | Deterministic checks enforce price, delivery, and payment limits before an offer is eligible. The scorer ranks eligible offers on a 0–100 utility scale using buyer weights.  |
+| Ground comparison in recorded offers | The comparison view uses stored rounds and scored offers. The final decision is a separate buyer action.|
 
 ## Reliability and access
 
-- **Resume bounded work.** Execution leases coordinate continuation requests. PostgreSQL checkpoints support resuming interrupted graph work. [Engine](apps/api/app/engine/graph.py) · [Checkpointer](apps/api/app/ai/checkpointer.py)
-- **Replay committed progress.** The Core App reads server-sent events (SSE) and reconnects using a per-RFQ cursor. Execution and observation use separate API endpoints. [Stream API](apps/api/app/api/routes_stream.py) · [Stream client](apps/app/src/api/auditStream.ts)
-- **Scope access and writes.** Buyer and vendor capabilities authorize different views. Idempotency keys support safe retries for selected writes, and version checks guard concurrent decisions. [API authorization](apps/api/app/api/dependencies.py) · [Vendor routes](apps/api/app/api/routes_vendor.py) · [Decision route](apps/api/app/api/routes_rfqs.py)
+- **Resume bounded work.** Execution leases coordinate continuation requests. PostgreSQL checkpoints support resuming interrupted graph work.
+- **Replay committed progress.** The Core App reads server-sent events (SSE) and reconnects using a per-RFQ cursor. Execution and observation use separate API endpoints.
+- **Scope access and writes.** Buyer and vendor capabilities authorize different views. Idempotency keys support safe retries for selected writes, and version checks guard concurrent decisions.
 
+  
 ## Evaluation and verification
 
 Local verification on **December 16, 2026** covered the following suites. Workflow tests use scripted provider responses and consume no Cerebras quota.
