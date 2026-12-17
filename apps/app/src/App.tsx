@@ -46,7 +46,7 @@ function BuyerApp() {
   const [route, setRoute] = useState(locationRoute);
   const { id: rfqId, view } = route;
   const [token, setToken] = useState<string | null>(null);
-  const [llmMode, setLlmMode] = useState<'mock' | 'cerebras' | null>(null);
+  const [llmMode, setLlmMode] = useState<'cerebras' | null>(null);
   const [visitedLaunch, setVisitedLaunch] = useState(rfqId === null);
   const credentials = useRef(new Map<string, string>());
   const attempts = useRef(new Map<string, CommercialAttempt>());

@@ -1,6 +1,6 @@
 # NegotiationHub AI landing showcase
 
-This Vite app presents Obsidian Nexus. Application Overview shows the Core App in a recorded mock negotiation.
+This Vite app presents Obsidian Nexus. Application Overview illustrates the Core App workflow and labels the video’s figures as historical synthetic results.
 
 From the repository root, run the development server with `npm --prefix apps/landing run dev`. For local production review, run `npm --prefix apps/landing run build` followed by `npm --prefix apps/landing run preview`.
 
@@ -9,7 +9,7 @@ From the repository root, run the development server with `npm --prefix apps/lan
 | `VITE_DEMO_APP_URL` | Public Core App URL for every **See Demo** link. Defaults to the verified hosted Core App. |
 | `VITE_API_BASE_URL` | Optional public API origin for a credential-free `GET /api/v1/health` warmup. Configure only for an origin the API allows. The demo link works independently of the warmup. |
 
-The public demo uses mock inference with sandboxed suppliers.
+The demo scenarios use synthetic supplier personas. The Core App API requires a server-side Cerebras key.
 
 The hero uses a `vgpu` WebGPU shard backdrop (`AeroBackdrop` / `AeroShards`) with a static/2D CSS fallback (`data-fallback="true"`), paired with GSAP scroll choreography (`useGsapScrollEffects`) and an interactive halftone canvas footer (`halftone-wordmark-footer`). Font notices ship alongside the self-hosted files.
 

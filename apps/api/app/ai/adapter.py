@@ -100,7 +100,7 @@ class TurnContext:
 
 
 class ModelAdapter(Protocol):
-    """Protocol shared by live Cerebras inference and deterministic offline mock."""
+    """Contract for generating a structured negotiation turn."""
 
     async def propose_turn(self, ctx: TurnContext) -> str:
         """Return a JSON string representing a single TurnProposal."""

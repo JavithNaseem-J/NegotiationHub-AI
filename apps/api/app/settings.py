@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Literal
 
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -20,8 +19,8 @@ class Settings(BaseSettings):
     )
 
     app_env: str = Field(default="development", validation_alias=AliasChoices("APP_ENV", "app_env"))
-    database_url: str = Field(
-        default="sqlite:///./local_dev.db",
+    database_url: str | None = Field(
+        default=None,
         validation_alias=AliasChoices("DATABASE_URL", "database_url"),
     )
     cerebras_api_key: str | None = Field(
@@ -35,10 +34,6 @@ class Settings(BaseSettings):
     cerebras_model: str = Field(
         default="gpt-oss-120b",
         validation_alias=AliasChoices("CEREBRAS_MODEL", "cerebras_model"),
-    )
-    llm_mode: Literal["mock", "cerebras"] = Field(
-        default="mock",
-        validation_alias=AliasChoices("MODEL_MODE", "LLM_MODE", "llm_mode"),
     )
     allowed_origins: str = Field(
         default="http://localhost:5173,http://localhost:5174",

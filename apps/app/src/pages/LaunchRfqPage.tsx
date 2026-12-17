@@ -55,7 +55,7 @@ function validate(form: CreateRfqRequest): Record<string, string> {
 
 export function LaunchRfqPage({ api = defaultApi, onRfqLaunched, onDirtyChange, llmMode }: {
   api?: ApiClient; onRfqLaunched: (receipt: LaunchReceipt, token: string) => void;
-  onDirtyChange?: (dirty: boolean) => void; llmMode?: 'mock' | 'cerebras' | null;
+  onDirtyChange?: (dirty: boolean) => void; llmMode?: 'cerebras' | null;
 }) {
   const [demos, setDemos] = useState<DemoScenario[]>([]);
   const [loading, setLoading] = useState(true);

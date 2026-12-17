@@ -138,10 +138,8 @@ def _rowcount(session: Session, stmt: Any) -> int:
     return int(result.rowcount or 0)
 
 
-def _lease_clock(session: Session, now: datetime) -> datetime | ColumnElement[datetime]:
-    if session.bind is not None and session.bind.dialect.name == "postgresql":
-        return func.clock_timestamp(type_=UtcDateTime())
-    return ensure_utc(now)
+def _lease_clock() -> ColumnElement[datetime]:
+    return func.clock_timestamp(type_=UtcDateTime())
 
 
 class AuditRepository:
@@ -249,13 +247,9 @@ class AuditRepository:
         """Claim a Draft or Negotiating RFQ, serializing takeover with fenced writes."""
         now = ensure_utc(now)
         with self._session_factory.begin() as session:
-            lease_now = _lease_clock(session, now)
+            lease_now = _lease_clock()
             duration = timedelta(seconds=EXECUTION_LEASE_SECONDS)
-            deadline = (
-                lease_now + duration
-                if isinstance(lease_now, datetime)
-                else lease_now + literal(duration, type_=Interval())
-            )
+            deadline = lease_now + literal(duration, type_=Interval())
             rfq = session.scalar(
                 update(RfqRecord)
                 .where(
@@ -314,7 +308,7 @@ class AuditRepository:
                 .where(
                     RfqRecord.id == lease.rfq_id,
                     RfqRecord.execution_generation == lease.generation,
-                    RfqRecord.execution_lease_until > _lease_clock(session, now),
+                    RfqRecord.execution_lease_until > _lease_clock(),
                     RfqRecord.status == "Negotiating",
                 )
                 .values(
@@ -622,11 +616,7 @@ class AuditRepository:
         ) as session:
             if transaction is None:
                 # PostgreSQL's default READ COMMITTED can give each SELECT a different view.
-                if session.get_bind().dialect.name == "postgresql":
-                    session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
-                else:
-                    # sqlite3's legacy transaction mode does not begin on SELECT.
-                    session.connection().exec_driver_sql("BEGIN")
+                session.connection(execution_options={"isolation_level": "REPEATABLE READ"})
             rfq = session.get(RfqRecord, rfq_id)
             if rfq is None:
                 raise NotFoundError(f"RFQ {rfq_id} not found")
@@ -634,7 +624,7 @@ class AuditRepository:
                 session.scalars(
                     select(VendorThreadRecord)
                     .where(VendorThreadRecord.rfq_id == rfq_id)
-                    .order_by(VendorThreadRecord.created_at.asc())
+                    .order_by(VendorThreadRecord.created_at.asc(), VendorThreadRecord.id.asc())
                 )
             )
             round_query = select(NegotiationRoundRecord).where(
@@ -647,6 +637,7 @@ class AuditRepository:
                     round_query.order_by(
                         NegotiationRoundRecord.round_number.asc(),
                         NegotiationRoundRecord.created_at.asc(),
+                        NegotiationRoundRecord.id.asc(),
                     )
                 )
             )

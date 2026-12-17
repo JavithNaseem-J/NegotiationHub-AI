@@ -142,48 +142,21 @@ async def stream_rfq_events(
         raise InvalidEventCursorError("Legacy audit IDs cannot resume a stream. Hydrate the RFQ.")
     _, opening_head = await asyncio.to_thread(container.repo.observation_head, rfq_id)
     cursor = _resume_cursor(rfq_id, after, last_event_id, opening_head)
-    is_sqlite = container.engine.dialect.name == "sqlite"
-    poll_interval = 0.25 if is_sqlite else 0.5
-    max_polls = 20 if is_sqlite else 10
+    poll_interval = 0.5
+    max_polls = 10
 
     async def _generator() -> AsyncIterator[str]:
         nonlocal cursor
         polls = 0
-        now = container.clock()
-        if is_sqlite:
-            try:
-                await asyncio.to_thread(
-                    container.repo.authorize_buyer, rfq_id, owner_digest, now=now
-                )
-            except InvalidBuyerCapabilityError:
-                return
-        loop = asyncio.get_running_loop()
-        recheck_at = loop.time() + 1
-
-        def _poll_sqlite(recheck: bool, after_cur: int) -> tuple[str, list[AuditEventRecord]]:
-            if recheck:
-                container.repo.authorize_buyer(rfq_id, owner_digest, now=container.clock())
-            status_val, _ = container.repo.observation_head(rfq_id)
-            events_list = container.repo.list_events_after_cursor(rfq_id, after_cur)
-            return status_val, events_list
-
         while True:
             try:
-                if is_sqlite:
-                    recheck_needed = loop.time() >= recheck_at
-                    status, new_events = await asyncio.to_thread(
-                        _poll_sqlite, recheck_needed, cursor
-                    )
-                    if recheck_needed:
-                        recheck_at = loop.time() + 1
-                else:
-                    status, new_events = await asyncio.to_thread(
-                        container.repo.poll_buyer_events,
-                        rfq_id,
-                        owner_digest,
-                        after_cursor=cursor,
-                        now=container.clock(),
-                    )
+                status, new_events = await asyncio.to_thread(
+                    container.repo.poll_buyer_events,
+                    rfq_id,
+                    owner_digest,
+                    after_cursor=cursor,
+                    now=container.clock(),
+                )
             except InvalidBuyerCapabilityError:
                 return
             terminal = status in _TERMINAL_RFQ_STATUSES
@@ -193,7 +166,7 @@ async def stream_rfq_events(
             if not follow or terminal or polls >= max_polls:
                 return
             polls += 1
-            if polls % (8 if is_sqlite else 4) == 0:
+            if polls % 4 == 0:
                 yield ": heartbeat\n\n"
             await asyncio.sleep(poll_interval)
 

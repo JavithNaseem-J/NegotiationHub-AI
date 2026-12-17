@@ -4,7 +4,7 @@ export type ScoringPreset = 'BALANCED' | 'LOWEST_COST' | 'FASTEST_DELIVERY' | 'C
 export interface HealthResponse {
   status: 'ok' | 'degraded';
   database: 'ok' | 'degraded';
-  llmMode: 'mock' | 'cerebras' | null;
+  llmMode: 'cerebras' | null;
   version?: string;
 }
 
@@ -67,7 +67,7 @@ export interface TokenUsageSummary {
 }
 
 export interface RfqSnapshot extends Omit<LaunchReceipt, 'status'> {
-  inferenceMode?: 'mock' | 'cerebras' | 'mixed' | null;
+  inferenceMode?: 'cerebras' | null;
   tokenUsage?: TokenUsageSummary | null;
   scenarioKey: string | null;
   quantity: number;

@@ -1,4 +1,4 @@
-"""LangGraph checkpointer factory selecting InMemorySaver locally or AsyncPostgresSaver on Neon."""
+"""LangGraph AsyncPostgresSaver checkpointer factory for Neon Postgres."""
 
 from __future__ import annotations
 
@@ -17,22 +17,24 @@ from langgraph.checkpoint.base import (
     CheckpointMetadata,
     CheckpointTuple,
 )
-from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.postgres import PostgresSaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from psycopg import AsyncConnection, Connection
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool, ConnectionPool
 
+from app.db.models import normalize_db_url
+
 _REAL_ASYNC_POOL = AsyncConnectionPool
+_REAL_SYNC_POOL = ConnectionPool
 
 
 @dataclass(frozen=True, slots=True)
 class CheckpointerConfig:
-    """Resolved checkpointer backend configuration."""
+    """Resolved PostgreSQL checkpointer backend configuration."""
 
-    backend: Literal["memory", "postgres"]
-    conn_string: str | None
+    backend: Literal["postgres"]
+    conn_string: str
     max_pool_size: int
 
 
@@ -41,18 +43,10 @@ def build_checkpointer_config(
     *,
     max_pool_size: int = 4,
 ) -> CheckpointerConfig:
-    """Normalize DB URL into a checkpointer config enforcing max_pool_size <= 5 (ADR-004)."""
-    if not db_url or db_url.startswith("sqlite"):
-        return CheckpointerConfig(backend="memory", conn_string=None, max_pool_size=0)
-
+    """Normalize PostgreSQL URL into a bounded checkpointer config (max_pool_size <= 5, ADR-004)."""
+    normalized = normalize_db_url(db_url)
+    conn_string = "postgresql://" + normalized.removeprefix("postgresql+psycopg://")
     bounded_size = max(1, min(5, max_pool_size))
-    if db_url.startswith("postgres://"):
-        conn_string = "postgresql://" + db_url.removeprefix("postgres://")
-    elif db_url.startswith("postgresql+psycopg://"):
-        conn_string = "postgresql://" + db_url.removeprefix("postgresql+psycopg://")
-    else:
-        conn_string = db_url
-
     return CheckpointerConfig(
         backend="postgres",
         conn_string=conn_string,
@@ -66,6 +60,10 @@ def _pg_connect_kwargs() -> dict[str, Any]:
         "prepare_threshold": None,
         "row_factory": dict_row,
         "connect_timeout": 10,
+        "keepalives": 1,
+        "keepalives_idle": 30,
+        "keepalives_interval": 10,
+        "keepalives_count": 3,
     }
 
 
@@ -79,6 +77,9 @@ def _build_async_pg_pool(
         connection_class=dict_conn,
         min_size=1,
         max_size=max_size,
+        max_idle=60,
+        max_lifetime=300,
+        check=_REAL_ASYNC_POOL.check_connection,
         open=False,
         kwargs=_pg_connect_kwargs(),
     )
@@ -94,6 +95,9 @@ def _build_sync_pg_pool(
         connection_class=dict_conn,
         min_size=1,
         max_size=max_size,
+        max_idle=60,
+        max_lifetime=300,
+        check=_REAL_SYNC_POOL.check_connection,
         open=False,
         kwargs=_pg_connect_kwargs(),
     )
@@ -149,16 +153,6 @@ def _needs_proactor_sync_bridge(pool: Any) -> bool:
     )
 
 
-def create_checkpointer(db_url: str | None = None) -> BaseCheckpointSaver[Any]:
-    """Return an InMemorySaver synchronously; Postgres requires open_async_checkpointer()."""
-    cfg = build_checkpointer_config(db_url)
-    if cfg.backend == "memory":
-        return InMemorySaver()
-    raise RuntimeError(
-        "Postgres checkpointer must be opened via open_async_checkpointer() lifespan"
-    )
-
-
 @asynccontextmanager
 async def open_async_checkpointer(
     db_url: str | None = None,
@@ -167,9 +161,6 @@ async def open_async_checkpointer(
 ) -> AsyncIterator[BaseCheckpointSaver[Any]]:
     """Open bounded AsyncPostgresSaver in FastAPI lifespan (running setup idempotently)."""
     cfg = build_checkpointer_config(db_url, max_pool_size=max_pool_size)
-    if cfg.backend == "memory" or cfg.conn_string is None:
-        yield InMemorySaver()
-        return
 
     pool = _build_async_pg_pool(cfg.conn_string, cfg.max_pool_size)
     if _needs_proactor_sync_bridge(pool):

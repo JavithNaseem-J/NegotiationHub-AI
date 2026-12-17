@@ -144,6 +144,7 @@ def get_demos() -> list[DemoScenarioResponse]:
     response_model=LaunchReceipt,
     responses={
         403: {"model": ErrorEnvelope},
+        404: {"model": ErrorEnvelope},
         409: {"model": ErrorEnvelope},
         429: {"model": ErrorEnvelope},
     },

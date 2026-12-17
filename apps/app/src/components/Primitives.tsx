@@ -15,11 +15,8 @@ export function StatusPill({ children, tone = 'neutral', status }: { children: R
   return <span className={`status-pill status-${tone}`} data-status={statusSlug}>{children}</span>;
 }
 
-export function InferenceNotice({ mode, hasLiveSupplier, tokenUsage }: { mode: 'mock' | 'cerebras' | 'mixed' | null | undefined; hasLiveSupplier: boolean; tokenUsage?: TokenUsageSummary | null }) {
-  const parts = [
-    mode === 'mock' ? 'Mock inference' : mode === 'cerebras' ? 'Live AI'
-      : mode === 'mixed' ? 'Mixed inference' : 'Inference mode unknown',
-  ];
+export function InferenceNotice({ mode, hasLiveSupplier, tokenUsage }: { mode: 'cerebras' | null | undefined; hasLiveSupplier: boolean; tokenUsage?: TokenUsageSummary | null }) {
+  const parts = [mode === 'cerebras' ? 'Live AI' : 'Inference mode unknown'];
   if (hasLiveSupplier) parts.push('Live partner seat');
   if (tokenUsage && tokenUsage.totalTokens > 0) parts.push(`${tokenUsage.totalTokens.toLocaleString()} tokens`);
   return <p className="inference-notice">{parts.join(' · ')}</p>;

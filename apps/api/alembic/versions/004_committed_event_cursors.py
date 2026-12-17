@@ -32,13 +32,11 @@ def upgrade() -> None:
         )
         """
     )
-    with op.batch_alter_table("audit_events") as batch:
-        batch.alter_column("cursor", existing_type=sa.Integer(), nullable=False)
-        batch.create_unique_constraint("uq_audit_rfq_cursor", ["rfq_id", "cursor"])
+    op.alter_column("audit_events", "cursor", existing_type=sa.Integer(), nullable=False)
+    op.create_unique_constraint("uq_audit_rfq_cursor", "audit_events", ["rfq_id", "cursor"])
 
 
 def downgrade() -> None:
-    with op.batch_alter_table("audit_events") as batch:
-        batch.drop_constraint("uq_audit_rfq_cursor", type_="unique")
-        batch.drop_column("cursor")
+    op.drop_constraint("uq_audit_rfq_cursor", "audit_events", type_="unique")
+    op.drop_column("audit_events", "cursor")
     op.drop_column("rfqs", "last_event_cursor")

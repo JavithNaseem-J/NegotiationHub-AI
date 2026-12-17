@@ -37,7 +37,7 @@ class AppContainer:
     repo: AuditRepository
     rate_limiter: RateLimiter
     model_adapter: ModelAdapter
-    checkpointer: BaseCheckpointSaver[Any]
+    checkpointer: BaseCheckpointSaver[Any] | None = None
     clock: Callable[[], datetime] = utc_now
     observability: ObservabilityStatus = field(
         default_factory=lambda: ObservabilityStatus(langfuse_enabled=False, sentry_enabled=False)

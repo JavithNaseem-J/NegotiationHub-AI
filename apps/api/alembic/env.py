@@ -1,4 +1,4 @@
-"""Alembic environment supporting Neon Postgres (NullPool) and local SQLite."""
+"""Alembic environment for Neon PostgreSQL (NullPool, fail-closed URL resolution)."""
 
 from __future__ import annotations
 
@@ -16,11 +16,9 @@ target_metadata = Base.metadata
 
 
 def _resolve_db_url() -> str:
-    configured = config.get_main_option("sqlalchemy.url") or ""
-    env_url = os.getenv("DATABASE_URL")
-    if env_url and configured in ("", "sqlite:///./local_dev.db"):
-        return normalize_db_url(env_url)
-    return normalize_db_url(configured)
+    configured = (config.get_main_option("sqlalchemy.url") or "").strip()
+    env_url = (os.getenv("DATABASE_URL") or "").strip()
+    return normalize_db_url(configured or env_url)
 
 
 def run_migrations_offline() -> None:
@@ -43,7 +41,6 @@ def run_migrations_online() -> None:
             context.configure(
                 connection=connection,
                 target_metadata=target_metadata,
-                render_as_batch=connection.dialect.name == "sqlite",
             )
             with context.begin_transaction():
                 context.run_migrations()

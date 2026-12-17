@@ -13,7 +13,6 @@ from typing import Any, Literal, TypedDict, cast
 
 from langchain_core.runnables import RunnableConfig
 from langgraph.checkpoint.base import BaseCheckpointSaver
-from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Send, interrupt
 from sqlalchemy.orm import Session
@@ -247,11 +246,13 @@ class NegotiationEngine:
     ) -> None:
         if type(max_rounds) is not int or not 1 <= max_rounds <= 5:
             raise ValueError("max_rounds must be an integer from 1 to 5")
+        if checkpointer is None:
+            raise ValueError(
+                "PostgreSQL checkpointer is required; open via open_async_checkpointer()"
+            )
         self._repo = repo
         self._model = model_adapter
-        self._checkpointer: BaseCheckpointSaver[Any] = (
-            checkpointer if checkpointer is not None else InMemorySaver()
-        )
+        self._checkpointer: BaseCheckpointSaver[Any] = checkpointer
         self._personas = dict(personas_by_key or {})
         self._max_rounds = max_rounds
         self._human_timeout_seconds = human_timeout_seconds
@@ -830,7 +831,7 @@ class NegotiationEngine:
             last_action = "COUNTER_OFFER"
         latency_ms = max(0, int((time.monotonic() - started) * 1000))
         model_name = str(
-            getattr(self._model, "_model", getattr(self._model, "inference_mode", "mock"))
+            getattr(self._model, "_model", getattr(self._model, "inference_mode", "unknown"))
         )
         usage_dict = (
             {

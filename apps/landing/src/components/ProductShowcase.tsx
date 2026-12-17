@@ -216,6 +216,7 @@ export function ProductShowcase({ motionState = 'playing' }: ProductShowcaseProp
             )}
           </div>
         </ContainerScroll>
+        <p className="section-lead-text">The video illustrates the workflow. The savings figures come from an earlier offline benchmark with synthetic suppliers.</p>
       </div>
     </section>
   );

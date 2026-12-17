@@ -12,14 +12,12 @@ from uuid import uuid4
 from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from langgraph.checkpoint.memory import InMemorySaver
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import sessionmaker
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.ai.adapter import CerebrasAdapter, ModelAdapter, UpstreamLLMError
 from app.ai.checkpointer import open_async_checkpointer
-from app.ai.mock_adapter import MockModelAdapter
 from app.api.dependencies import AppContainer, make_error_response
 from app.api.routes_rfqs import router as rfqs_router
 from app.api.routes_stream import router as stream_router
@@ -75,23 +73,14 @@ def selector_loop_factory() -> asyncio.AbstractEventLoop:
 def _resolve_adapter(settings: Settings, override: ModelAdapter | None) -> ModelAdapter:
     if override is not None:
         return override
-    if settings.llm_mode == "cerebras":
-        if settings.cerebras_api_key:
-            return CerebrasAdapter(
-                api_key=settings.cerebras_api_key,
-                model=settings.cerebras_model,
-                base_url=settings.cerebras_base_url,
-            )
-        if settings.app_env.lower() == "production":
-            raise RuntimeError(
-                "CEREBRAS_API_KEY is required when MODEL_MODE=cerebras in production"
-            )
-        emit_json_log(
-            "llm_fallback_mock",
-            configuredMode=settings.llm_mode,
-            reason="missing_cerebras_api_key",
-        )
-    return MockModelAdapter()
+    api_key = (settings.cerebras_api_key or "").strip()
+    if not api_key:
+        raise RuntimeError("CEREBRAS_API_KEY is required to start the API")
+    return CerebrasAdapter(
+        api_key=api_key,
+        model=settings.cerebras_model,
+        base_url=settings.cerebras_base_url,
+    )
 
 
 def _register_middlewares(api: FastAPI) -> None:
@@ -235,10 +224,10 @@ def create_app(
 ) -> FastAPI:
     """Create and configure FastAPI app with lifespan AsyncPostgresSaver, headers, and routes."""
     cfg = settings if settings is not None else load_runtime_settings()
+    adapter = _resolve_adapter(cfg, model_adapter)
     observability = init_observability(cfg)
     engine = create_db_engine(cfg.database_url)
     session_factory = sessionmaker(bind=engine, expire_on_commit=False)
-    adapter = _resolve_adapter(cfg, model_adapter)
 
     container = AppContainer(
         settings=cfg,
@@ -247,7 +236,6 @@ def create_app(
         repo=AuditRepository(session_factory),
         rate_limiter=RateLimiter(session_factory),
         model_adapter=adapter,
-        checkpointer=InMemorySaver(),
         clock=clock if clock is not None else utc_now,
         observability=observability,
     )

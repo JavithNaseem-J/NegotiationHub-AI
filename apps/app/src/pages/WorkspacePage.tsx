@@ -40,7 +40,7 @@ type View = 'live' | 'compare';
 type Navigate = (id: string, view: View) => void;
 
 function OwnedWorkspace({ id, token, view, navigate, attempts, healthMode, clearToken }: {
-  id: string; token: string; view: View; navigate: Navigate; attempts: Map<string, CommercialAttempt>; healthMode?: 'mock' | 'cerebras' | null; clearToken: () => void;
+  id: string; token: string; view: View; navigate: Navigate; attempts: Map<string, CommercialAttempt>; healthMode?: 'cerebras' | null; clearToken: () => void;
 }) {
   const session = useNegotiation(id, token);
   const { snapshot, forbidden, updates } = session;
@@ -151,7 +151,7 @@ function OwnedWorkspace({ id, token, view, navigate, attempts, healthMode, clear
 
 export function WorkspacePage({ id, token, onToken, view = 'live', navigate, attempts, healthMode }: {
   id: string; token: string | null; onToken: (value: string | null) => void;
-  view?: View; navigate?: Navigate; attempts?: Map<string, CommercialAttempt>; healthMode?: 'mock' | 'cerebras' | null;
+  view?: View; navigate?: Navigate; attempts?: Map<string, CommercialAttempt>; healthMode?: 'cerebras' | null;
 }) {
   const localAttempts = useRef(new Map<string, CommercialAttempt>());
   const [localView, setLocalView] = useState<View>('live');

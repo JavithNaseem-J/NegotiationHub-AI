@@ -1,9 +1,10 @@
-"""SQLAlchemy ORM models and Neon Postgres (NullPool, no prepared stmts) / SQLite helpers."""
+"""SQLAlchemy ORM models and Neon Postgres (NullPool, no prepared stmts) helpers."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 from sqlalchemy import (
@@ -20,11 +21,12 @@ from sqlalchemy import (
     TypeDecorator,
     UniqueConstraint,
     create_engine,
-    event,
 )
 from sqlalchemy.engine.interfaces import Dialect
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
-from sqlalchemy.pool import NullPool, StaticPool
+from sqlalchemy.pool import NullPool
+
+_POSTGRES_SCHEMES = frozenset({"postgres", "postgresql", "postgresql+psycopg"})
 
 
 def utc_now() -> datetime:
@@ -39,35 +41,24 @@ def ensure_utc(value: datetime) -> datetime:
     return value.astimezone(UTC)
 
 
-def normalize_db_url(db_url: str) -> str:
-    """Normalize PostgreSQL scheme to psycopg v3 driver while preserving SQLite URLs."""
-    if db_url.startswith("postgres://"):
-        return "postgresql+psycopg://" + db_url.removeprefix("postgres://")
-    if db_url.startswith("postgresql://"):
-        return "postgresql+psycopg://" + db_url.removeprefix("postgresql://")
-    return db_url
+def normalize_db_url(db_url: str | None) -> str:
+    """Validate and normalize a PostgreSQL URL to SQLAlchemy's psycopg v3 dialect."""
+    trimmed = (db_url or "").strip()
+    parsed = urlsplit(trimmed)
+    if parsed.scheme not in _POSTGRES_SCHEMES or not parsed.hostname or not parsed.path.lstrip("/"):
+        raise ValueError(
+            "DATABASE_URL must be configured with a PostgreSQL URL (postgresql:// or postgres://)."
+        )
+    if trimmed.startswith("postgres://"):
+        return "postgresql+psycopg://" + trimmed.removeprefix("postgres://")
+    if trimmed.startswith("postgresql://"):
+        return "postgresql+psycopg://" + trimmed.removeprefix("postgresql://")
+    return trimmed
 
 
-def create_db_engine(db_url: str) -> Engine:
-    """Build SQLAlchemy Engine using NullPool + prepare_threshold=None on Postgres."""
+def create_db_engine(db_url: str | None) -> Engine:
+    """Build PostgreSQL SQLAlchemy Engine using NullPool + prepare_threshold=None."""
     normalized = normalize_db_url(db_url)
-    if normalized.startswith("sqlite"):
-        sqlite_kwargs: dict[str, Any] = {
-            "future": True,
-            "connect_args": {"check_same_thread": False},
-        }
-        if normalized in ("sqlite://", "sqlite:///:memory:"):
-            sqlite_kwargs["poolclass"] = StaticPool
-        engine = create_engine(normalized, **sqlite_kwargs)
-
-        @event.listens_for(engine, "connect")
-        def _enable_sqlite_fk(dbapi_conn: Any, _connection_record: Any) -> None:
-            cursor = dbapi_conn.cursor()
-            cursor.execute("PRAGMA foreign_keys=ON")
-            cursor.close()
-
-        return engine
-
     return create_engine(
         normalized,
         poolclass=NullPool,
@@ -77,7 +68,7 @@ def create_db_engine(db_url: str) -> Engine:
 
 
 class UtcDateTime(TypeDecorator[datetime]):
-    """Store timestamps in UTC and rehydrate naive SQLite reads as aware UTC."""
+    """Store timestamps in UTC and rehydrate reads as timezone-aware UTC."""
 
     impl = DateTime(timezone=True)
     cache_ok = True

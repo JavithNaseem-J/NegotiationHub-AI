@@ -37,7 +37,7 @@ class HealthResponse(CamelModel):
 
     status: Literal["ok", "degraded"]
     database: Literal["ok", "degraded"]
-    llm_mode: Literal["mock", "cerebras"] | None
+    llm_mode: Literal["cerebras"] | None
     version: str = "0.1.0"
 
 
@@ -379,7 +379,7 @@ class RfqDetailResponse(CamelModel):
     """Authoritative buyer snapshot at one committed event cursor."""
 
     id: str
-    inference_mode: Literal["mock", "cerebras", "mixed"] | None = None
+    inference_mode: Literal["cerebras"] | None = None
     token_usage: TokenUsageSummary | None = None
     parent_rfq_id: str | None
     scenario_key: str | None
@@ -547,12 +547,8 @@ def serialize_rfq_bundle(bundle: RfqBundle) -> RfqDetailResponse:
         if event.event_type == "ROUND_RECORDED"
         and event.payload.get("actor") in {"BUYER_AI", "VENDOR_AI"}
     }
-    mode = next(iter(modes)) if len(modes) == 1 else "mixed"
-    inference_mode = (
-        cast(Literal["mock", "cerebras", "mixed"], mode)
-        if modes and modes <= {"mock", "cerebras"}
-        else None
-    )
+    # Older or unmarked turns cannot be presented as Cerebras results.
+    inference_mode: Literal["cerebras"] | None = "cerebras" if modes == {"cerebras"} else None
     prompt_total = 0
     completion_total = 0
     tokens_total = 0
